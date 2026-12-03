@@ -1,0 +1,16 @@
+# Compiled class files
+*.class
+bin/
+out/
+
+# Generated test backup files
+*.txt
+
+# Package files
+*.jar
+*.zip
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
