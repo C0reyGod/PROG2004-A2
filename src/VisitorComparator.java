@@ -1,21 +1,18 @@
 /*
  * File: VisitorComparator.java
- * Alternative Comparator ordering visitors independently of age.
+ * Alternative Comparator ordering visitors independently of their age.
  */
 import java.util.Comparator;
-import java.util.Objects;
 
 /**
- * Compares two visitors by name (case-insensitive) and then by ticket type
- * (case-insensitive), using ID only as a final deterministic tie-breaker.
+ * Compares visitors by name (case-insensitive), then ticket type
+ * (case-insensitive), using the ID only as a final tie-breaker.
  */
 public class VisitorComparator implements Comparator<Visitor> {
 
+    /** Orders by name, then ticket type, then ID as the final tie-breaker */
     @Override
     public int compare(Visitor first, Visitor second) {
-        Objects.requireNonNull(first, "First visitor must not be null.");
-        Objects.requireNonNull(second, "Second visitor must not be null.");
-
         int nameOrder = first.getName().compareToIgnoreCase(second.getName());
         if (nameOrder != 0) {
             return nameOrder;

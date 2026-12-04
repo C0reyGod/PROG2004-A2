@@ -1,9 +1,8 @@
 /*
  * File: Staff.java
- * Models theme park staff members who operate attractions and perform safety
+ * Models theme park staff who operate attractions and perform safety
  * inspections through the Inspectable contract.
  */
-import java.util.Objects;
 
 /**
  * Represents a theme park staff member with role, department, shift and
@@ -22,19 +21,7 @@ public class Staff extends Person {
     private String shift;
     private boolean inspectionCertified;
 
-    /**
-     * Creates a Staff member with full work and demographic details.
-     *
-     * @param id                  digits-only staff ID
-     * @param name                staff full name
-     * @param age                 staff age (16-80)
-     * @param gender              gender label
-     * @param phone               8-15 digit contact number
-     * @param role                job title (e.g., "Ride Operator")
-     * @param department          assigned department
-     * @param shift               working shift (e.g., "Morning", "Full Day")
-     * @param inspectionCertified true if certified to inspect Inspectable items
-     */
+    /** Creates a staff member with full work and demographic details */
     public Staff(String id, String name, int age, String gender, String phone,
                  String role, String department, String shift, boolean inspectionCertified) {
         super(id, name, Display.requireRange(age, MIN_STAFF_AGE, MAX_STAFF_AGE, "Staff age"),
@@ -45,82 +32,69 @@ public class Staff extends Person {
         this.inspectionCertified = inspectionCertified;
     }
 
-    /**
-     * Overloaded constructor using default contact, department, shift and
-     * inspection certification.
-     *
-     * @param id   digits-only staff ID
-     * @param name staff full name
-     * @param age  staff age (16-80)
-     * @param role job title
-     */
+    /** Convenience constructor using default contact details, department, shift and certification */
     public Staff(String id, String name, int age, String role) {
         this(id, name, age, DEFAULT_GENDER, DEFAULT_PHONE,
                 role, DEFAULT_DEPARTMENT, DEFAULT_SHIFT, DEFAULT_CERTIFIED);
     }
 
+    /** Returns 'Staff' as the person type label */
     @Override
     public String getPersonType() {
         return "Staff";
     }
 
-    // Enforces staff working-age bounds when updating age
+    /** Enforces the staff working-age bounds (16-80) whenever the age is updated */
     @Override
     public void setAge(int age) {
         super.setAge(Display.requireRange(age, MIN_STAFF_AGE, MAX_STAFF_AGE, "Staff age"));
     }
 
-    // Returns the job title
+    /** Returns the job title */
     public String getRole() {
         return this.role;
     }
 
-    // Updates the job title after validation
+    /** Updates the job title after validation */
     public void setRole(String role) {
         this.role = Display.requireSafeText(role, "Role");
     }
 
-    // Returns the assigned park department
+    /** Returns the assigned park department */
     public String getDepartment() {
         return this.department;
     }
 
-    // Updates the assigned department after validation
+    /** Updates the assigned department after validation */
     public void setDepartment(String department) {
         this.department = Display.requireSafeText(department, "Department");
     }
 
-    // Returns the shift label
+    /** Returns the working shift label */
     public String getShift() {
         return this.shift;
     }
 
-    // Updates the shift label after validation
+    /** Updates the working shift label after validation */
     public void setShift(String shift) {
         this.shift = Display.requireSafeText(shift, "Shift");
     }
 
-    // Returns true if certified to perform safety inspections
+    /** Returns true when certified to perform safety inspections */
     public boolean isInspectionCertified() {
         return this.inspectionCertified;
     }
 
-    // Updates safety-inspection certification status
-    public void setInspectionCertified(boolean inspectionCertified) {
-        this.inspectionCertified = inspectionCertified;
-    }
-
-    /**
-     * Opens a safety inspection on any Inspectable item, closing it from service
-     * while the inspection is underway.
-     *
-     * @param target any Inspectable ride or facility
-     * @return true if the inspection started, false if staff lacks certification
+/**
+     * Opens a safety inspection on any Inspectable item, closing it from
+     * service while the inspection is under way.
      */
     public boolean startInspection(Inspectable target) {
-        Objects.requireNonNull(target, "Inspectable target must not be null.");
+        if (target == null) {
+            throw new IllegalArgumentException("Inspectable target must not be null.");
+        }
         if (!this.inspectionCertified) {
-            System.out.println("[WARNING] " + getName() + " is not certified to inspect "
+            Display.log("WARNING", getLabel() + " is not certified to inspect "
                     + target.getInspectableLabel() + ".");
             return false;
         }
@@ -128,19 +102,13 @@ public class Staff extends Person {
         return true;
     }
 
-    /**
-     * Finishes an ongoing inspection, recording the outcome and reopening the
-     * target when passed.
-     *
-     * @param target  Inspectable item being inspected
-     * @param outcome concise inspection outcome note
-     * @param passed  true if safe to reopen
-     * @return true if recorded, false if staff lacks certification
-     */
+    /** Finishes an ongoing inspection, recording the outcome and reopening the target if passed */
     public boolean finishInspection(Inspectable target, String outcome, boolean passed) {
-        Objects.requireNonNull(target, "Inspectable target must not be null.");
+        if (target == null) {
+            throw new IllegalArgumentException("Inspectable target must not be null.");
+        }
         if (!this.inspectionCertified) {
-            System.out.println("[WARNING] " + getName() + " is not certified to finalise inspection on "
+            Display.log("WARNING", getLabel() + " is not certified to finalise the inspection on "
                     + target.getInspectableLabel() + ".");
             return false;
         }
@@ -148,23 +116,12 @@ public class Staff extends Person {
         return true;
     }
 
-    /**
-     * Convenience method performing a full start-and-finish inspection cycle on
-     * any Inspectable object.
-     *
-     * @param target  any Inspectable ride or facility
-     * @param outcome concise inspection outcome note
-     * @param passed  true if passed and reopened
-     * @return true if completed, false if staff lacks certification
-     */
+    /** Performs a complete start-and-finish inspection in one call */
     public boolean performInspection(Inspectable target, String outcome, boolean passed) {
-        if (!startInspection(target)) {
-            return false;
-        }
-        return finishInspection(target, outcome, passed);
+        return startInspection(target) && finishInspection(target, outcome, passed);
     }
 
-    // Appends staff-specific fields to the shared Person summary
+    /** Appends the staff-specific fields to the shared Person summary */
     @Override
     public String toString() {
         return super.toString()

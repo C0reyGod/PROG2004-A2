@@ -1,16 +1,6 @@
-# Compiled class files
-*.class
 bin/
-out/
-
-# Generated test backup files
-*.txt
-
-# Package files
-*.jar
-*.zip
-
-# IDE and OS files
-.idea/
-.vscode/
+*.class
 .DS_Store
+park_backup.txt
+park_corrupt.txt
+sample_output.txt

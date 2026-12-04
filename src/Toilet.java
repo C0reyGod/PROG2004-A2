@@ -1,20 +1,18 @@
 /*
  * File: Toilet.java
- * Models a park amenity unrelated to Attraction that implements Inspectable,
- * demonstrating cross-hierarchy capability contracts.
+ * Models a park amenity that is unrelated to Attraction yet implements the
+ * same Inspectable contract, demonstrating cross-hierarchy capabilities.
  */
 import java.util.Objects;
 
 /**
- * Represents a park toilet facility. Shares no superclass with Ride yet honours
- * the same Inspectable contract so staff can inspect and close it for safety.
+ * Represents a park toilet facility. Shares no superclass with Ride but honours
+ * the same Inspectable contract, so staff can inspect and close it for safety.
  */
 public class Toilet implements Inspectable {
 
     public static final int MIN_STALLS = 1;
     public static final int MAX_STALLS = 50;
-    public static final int DEFAULT_STALLS = 6;
-    public static final boolean DEFAULT_ACCESSIBLE = true;
     public static final String DEFAULT_OUTCOME = "Not yet inspected";
 
     private final String facilityId;
@@ -24,14 +22,7 @@ public class Toilet implements Inspectable {
     private boolean closedForInspection;
     private String lastInspectionOutcome;
 
-    /**
-     * Creates a Toilet facility with full location and accessibility details.
-     *
-     * @param facilityId           unique facility identifier (e.g., "FAC-T1")
-     * @param location             park location description
-     * @param stallCount           number of stalls (1-50)
-     * @param wheelchairAccessible true if wheelchair accessible
-     */
+    /** Creates a toilet facility with location and accessibility details */
     public Toilet(String facilityId, String location, int stallCount, boolean wheelchairAccessible) {
         this.facilityId = Display.requireSafeText(facilityId, "Facility ID");
         this.location = Display.requireSafeText(location, "Location");
@@ -41,97 +32,101 @@ public class Toilet implements Inspectable {
         this.lastInspectionOutcome = DEFAULT_OUTCOME;
     }
 
-    /**
-     * Overloaded constructor defaulting to 6 wheelchair-accessible stalls.
-     *
-     * @param facilityId unique facility identifier
-     * @param location   park location description
-     */
-    public Toilet(String facilityId, String location) {
-        this(facilityId, location, DEFAULT_STALLS, DEFAULT_ACCESSIBLE);
-    }
-
+    /** Returns the immutable facility ID */
     public String getFacilityId() {
         return this.facilityId;
     }
 
+    /** Returns the park location description */
     public String getLocation() {
         return this.location;
     }
 
+    /** Updates the location after validation */
     public void setLocation(String location) {
         this.location = Display.requireSafeText(location, "Location");
     }
 
+    /** Returns the number of stalls */
     public int getStallCount() {
         return this.stallCount;
     }
 
+    /** Updates the stall count after validating the 1-50 range */
     public void setStallCount(int stallCount) {
         this.stallCount = Display.requireRange(stallCount, MIN_STALLS, MAX_STALLS, "Stall count");
     }
 
+    /** Returns true when the facility is wheelchair accessible */
     public boolean isWheelchairAccessible() {
         return this.wheelchairAccessible;
     }
 
-    public void setWheelchairAccessible(boolean wheelchairAccessible) {
-        this.wheelchairAccessible = wheelchairAccessible;
-    }
-
-    // Attempts visitor entry, refusing while closed for inspection
+    /** Lets a visitor enter unless the facility is closed for inspection */
     public boolean enterFacility(Visitor visitor) {
-        Objects.requireNonNull(visitor, "Visitor must not be null.");
         if (this.closedForInspection) {
-            System.out.println("[WARNING] " + visitor.getName() + " cannot enter "
-                    + getInspectableLabel() + ": closed for inspection.");
+            Display.log("WARNING", visitor.getLabel() + " cannot enter " + getInspectableLabel()
+                    + ": closed for inspection.");
             return false;
         }
-        System.out.println("[SUCCESS] " + visitor.getName() + " entered " + getInspectableLabel() + ".");
+        Display.log("SUCCESS", visitor.getLabel() + " entered " + getInspectableLabel() + ".");
         return true;
     }
 
+    // ---- Inspectable implementation ----
+
+    /** Returns the label shown in inspection log messages */
     @Override
     public String getInspectableLabel() {
         return "Toilet [" + this.facilityId + "] (" + this.location + ")";
     }
 
+    /** Returns true while the toilet is closed for inspection */
     @Override
     public boolean isClosedForInspection() {
         return this.closedForInspection;
     }
 
+    /** Closes the toilet and records which staff member is inspecting it */
     @Override
     public void beginInspection(Staff inspector) {
-        Objects.requireNonNull(inspector, "Inspector must not be null.");
         this.closedForInspection = true;
-        System.out.println("[NOTICE] " + getInspectableLabel()
-                + " is now CLOSED for hygiene & safety inspection by " + inspector.getName() + ".");
+        Display.log("NOTICE", getInspectableLabel() + " is now CLOSED for hygiene & safety inspection by "
+                + inspector.getLabel() + ".");
     }
 
+    /** Records the outcome and reopens the toilet when the inspection passed */
     @Override
     public void completeInspection(Staff inspector, String outcome, boolean passed) {
-        Objects.requireNonNull(inspector, "Inspector must not be null.");
-        String cleanedOutcome = Display.requireSafeText(outcome, "Inspection outcome");
         this.lastInspectionOutcome = (passed ? "PASS: " : "FAIL: ")
-                + cleanedOutcome + " (Inspector: " + inspector.getName() + ")";
+                + Display.requireSafeText(outcome, "Inspection outcome")
+                + " (Inspector: " + inspector.getName() + ")";
         this.closedForInspection = !passed;
-        System.out.println((passed ? "[SUCCESS] " : "[WARNING] ") + getInspectableLabel()
-                + " inspection recorded -> " + this.lastInspectionOutcome
-                + ". Status: " + (this.closedForInspection ? "CLOSED" : "OPEN") + ".");
+        Display.log(passed ? "SUCCESS" : "WARNING", getInspectableLabel() + " inspection recorded -> "
+                + this.lastInspectionOutcome + ". Status: "
+                + (this.closedForInspection ? "CLOSED" : "OPEN") + ".");
     }
 
+    /** Returns the outcome recorded by the most recent inspection */
     @Override
     public String getLastInspectionOutcome() {
         return this.lastInspectionOutcome;
     }
 
+    /** Returns 'OPEN' or 'CLOSED' together with the last inspection outcome */
     @Override
     public String getInspectionStatus() {
         return (this.closedForInspection ? "CLOSED" : "OPEN")
                 + " | Last outcome: " + this.lastInspectionOutcome;
     }
 
+    // Package-private restore helper used by ParkIO
+    void restoreInspectionState(boolean closed, String outcome) {
+        this.closedForInspection = closed;
+        this.lastInspectionOutcome = Display.requireSafeText(outcome, "Inspection outcome");
+    }
+
+    /** Formats the facility fields into aligned key-value rows */
     @Override
     public String toString() {
         return Display.field("Facility ID", this.facilityId)
@@ -142,6 +137,7 @@ public class Toilet implements Inspectable {
                 + Display.field("Inspection Status", getInspectionStatus());
     }
 
+    /** Two toilets are equal when their facility IDs match */
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -150,10 +146,10 @@ public class Toilet implements Inspectable {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        Toilet other = (Toilet) o;
-        return Objects.equals(this.facilityId, other.facilityId);
+        return this.facilityId.equals(((Toilet) o).facilityId);
     }
 
+    /** Consistent with equals(): hashes on the ID only */
     @Override
     public int hashCode() {
         return Objects.hash(this.facilityId);

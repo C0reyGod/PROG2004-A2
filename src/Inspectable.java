@@ -1,57 +1,30 @@
 /*
  * File: Inspectable.java
- * Capability contract for any ride or park facility that undergoes safety
- * inspections by staff and must close until inspection completes.
+ * Capability contract for any ride or park facility that staff must be able
+ * to inspect and close until the inspection is finished.
  */
 
 /**
- * Contract for inspectable park assets (such as rides and toilets).
- * Deliberately excludes attraction-operating methods so non-attraction
- * facilities can implement this contract cleanly.
+ * Contract for inspectable park assets such as rides and toilets. Shares no
+ * inheritance with Attraction, so unrelated facilities can honour it as well.
  */
 public interface Inspectable {
 
-    /**
-     * Returns a concise label identifying this inspectable asset.
-     *
-     * @return readable asset name and ID
-     */
+    /** Returns a concise label identifying this inspectable asset. */
     String getInspectableLabel();
 
-    /**
-     * Reports whether this asset is currently closed for an inspection.
-     *
-     * @return true if closed for inspection
-     */
+    /** Reports whether this asset is currently closed for an inspection. */
     boolean isClosedForInspection();
 
-    /**
-     * Begins an inspection and closes the asset until the inspection finishes.
-     *
-     * @param inspector staff member conducting the inspection
-     */
+    /** Begins an inspection and closes the asset until the inspection finishes. */
     void beginInspection(Staff inspector);
 
-    /**
-     * Completes an inspection, records its outcome, and reopens if passed.
-     *
-     * @param inspector staff member completing the inspection
-     * @param outcome   short description of the inspection findings
-     * @param passed    true if safe to reopen, false if it must stay closed
-     */
+    /** Records the outcome; reopens the asset when passed, keeps it closed otherwise. */
     void completeInspection(Staff inspector, String outcome, boolean passed);
 
-    /**
-     * Returns the last recorded inspection outcome summary.
-     *
-     * @return outcome description
-     */
+    /** Returns the last recorded inspection outcome summary. */
     String getLastInspectionOutcome();
 
-    /**
-     * Returns a formatted summary of the current open/closed status and outcome.
-     *
-     * @return current inspection status string
-     */
+    /** Returns a formatted summary of the open/closed status and the last outcome. */
     String getInspectionStatus();
 }

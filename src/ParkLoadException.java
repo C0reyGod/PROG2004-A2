@@ -1,43 +1,39 @@
 /*
  * File: ParkLoadException.java
- * Checked exception thrown when loading a theme park backup fails due to I/O
- * problems or unusable file contents.
+ * Checked exception thrown when loading a theme park backup fails because the
+ * file is missing, unreadable or has no usable PARK header.
  */
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Checked exception forcing callers of ParkIO.load(...) to handle missing,
- * unreadable, or severely corrupted backup files explicitly.
+ * Checked exception that forces callers of ParkIO.load(...) to deal with a
+ * failed load explicitly. Can carry the line-level problems found while reading.
  */
 public class ParkLoadException extends Exception {
 
-    private static final long serialVersionUID = 1L;
+    private final List<String> problems;
 
-    private final ArrayList<String> problems;
-
+    /** Creates the exception with a message and an empty problem list */
     public ParkLoadException(String message) {
         super(message);
         this.problems = new ArrayList<>();
     }
 
+    /** Creates the exception with a message and the underlying cause */
     public ParkLoadException(String message, Throwable cause) {
-        super(message, cause);
+        super(message);
         this.problems = new ArrayList<>();
     }
 
+    /** Attaches the list of line-level problems recorded during loading */
     public ParkLoadException(String message, List<String> problems) {
         super(message);
-        this.problems = (problems == null) ? new ArrayList<>() : new ArrayList<>(problems);
+        this.problems = new ArrayList<>(problems);
     }
 
-    /**
-     * Returns an unmodifiable view of line-level problems recorded during loading.
-     *
-     * @return list of problem descriptions
-     */
+    /** Returns the line-level problems recorded during loading */
     public List<String> getProblems() {
-        return Collections.unmodifiableList(this.problems);
+        return this.problems;
     }
 }

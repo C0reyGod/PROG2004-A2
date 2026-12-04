@@ -1,12 +1,13 @@
 /*
  * File: Display.java
- * Shared console formatting and basic input-validation helpers.
+ * Shared console formatting, tagged logging and input-validation helpers
+ * used by every class in the theme park system.
  */
-import java.util.Objects;
+import java.util.Collection;
 
 /**
- * Utility class providing aligned console formatting and reusable validation
- * checks shared across the theme park management system.
+ * Utility class for aligned console output, tagged log lines, numbered visitor
+ * lists and reusable validation checks. Cannot be instantiated.
  */
 public final class Display {
 
@@ -15,136 +16,110 @@ public final class Display {
     public static final String DOUBLE_LINE =
             "================================================================================";
 
-    // Private constructor prevents instantiation of this utility class
+    /** Private constructor prevents instantiation of this utility class */
     private Display() {
     }
 
-    /**
-     * Formats one labelled field row with consistent left padding.
-     *
-     * @param label field label
-     * @param value field value
-     * @return formatted single-line string
-     */
+    /** Formats one labelled field as an aligned "label : value" row */
     public static String field(String label, Object value) {
         return String.format("  %-22s: %s%n", label, value);
     }
 
-    /**
-     * Prints a major section header framed by double lines.
-     *
-     * @param title section title
-     */
+    /** Prints a tagged log line such as "[SUCCESS] message" */
+    public static void log(String tag, String message) {
+        System.out.println("[" + tag + "] " + message);
+    }
+
+    /** Prints a major section header framed by double lines */
     public static void header(String title) {
         System.out.println(DOUBLE_LINE);
         System.out.println("  " + title);
         System.out.println(DOUBLE_LINE);
     }
 
-    /**
-     * Prints a subsection header framed by single lines.
-     *
-     * @param title subsection title
-     */
+    /** Prints a subsection header framed by single lines */
     public static void subHeader(String title) {
         System.out.println(LINE);
         System.out.println("  " + title);
         System.out.println(LINE);
     }
 
-    /**
-     * Rejects null or whitespace-only text and returns the trimmed value.
-     *
-     * @param value     text to check
-     * @param fieldName descriptive name for error messages
-     * @return trimmed non-empty text
-     * @throws NullPointerException     if value is null
-     * @throws IllegalArgumentException if value is blank
-     */
-    public static String requireText(String value, String fieldName) {
-        Objects.requireNonNull(value, fieldName + " must not be null.");
-        String cleaned = value.trim();
-        if (cleaned.isEmpty()) {
-            throw new IllegalArgumentException(fieldName + " cannot be empty.");
+    /** Prints a titled, numbered list of visitors in the order they are kept in */
+    public static void printVisitors(String title, Collection<Visitor> visitors) {
+        System.out.println("  " + title + " (" + visitors.size() + "):");
+        if (visitors.isEmpty()) {
+            System.out.println("    (none)");
+            return;
         }
-        return cleaned;
+        int number = 1;
+        for (Visitor v : visitors) {
+            System.out.println("    " + number + ". ID " + v.getId() + " | " + v.getName()
+                    + " | Age " + v.getAge() + " | " + v.getTicketType());
+            number++;
+        }
     }
 
-    /**
-     * Validates text fields stored in comma/semicolon-delimited backups so
-     * delimiter characters cannot corrupt saved records.
-     *
-     * @param value     text to check
-     * @param fieldName descriptive name for error messages
-     * @return trimmed safe text
-     * @throws NullPointerException     if value is null
-     * @throws IllegalArgumentException if blank or contains ',' or ';'
-     */
+    /** Rejects null or whitespace-only text and returns the trimmed value */
+    public static String requireText(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be empty.");
+        }
+        return value.trim();
+    }
+
+    /** Additionally rejects the ',' and ';' delimiters used by backup files */
     public static String requireSafeText(String value, String fieldName) {
         String cleaned = requireText(value, fieldName);
         if (cleaned.contains(",") || cleaned.contains(";")) {
+            throw new IllegalArgumentException(fieldName + " cannot contain ',' or ';': " + cleaned);
+        }
+        return cleaned;
+    }
+
+    /** Validates that text is digits only and its length is within range */
+    public static String requireDigits(String value, int minLength, int maxLength, String fieldName) {
+        String cleaned = requireText(value, fieldName);
+        if (cleaned.length() < minLength || cleaned.length() > maxLength) {
             throw new IllegalArgumentException(
-                    fieldName + " cannot contain ',' or ';': " + cleaned);
+                    fieldName + " must be " + minLength + " to " + maxLength + " digits: " + value);
+        }
+        for (int i = 0; i < cleaned.length(); i++) {
+            if (cleaned.charAt(i) < '0' || cleaned.charAt(i) > '9') {
+                throw new IllegalArgumentException(fieldName + " must contain digits only: " + value);
+            }
         }
         return cleaned;
     }
 
-    /**
-     * Validates that an identifier consists exclusively of digits (1-12 chars).
-     *
-     * @param id        identifier text
-     * @param fieldName descriptive name for error messages
-     * @return trimmed numeric identifier
-     */
+    /** Validates a numeric identifier (1 to 12 digits) */
     public static String requireNumericId(String id, String fieldName) {
-        String cleaned = requireText(id, fieldName);
-        if (cleaned.length() > 12) {
-            throw new IllegalArgumentException(fieldName + " must be 1 to 12 digits: " + id);
-        }
-        for (int i = 0; i < cleaned.length(); i++) {
-            char ch = cleaned.charAt(i);
-            if (ch < '0' || ch > '9') {
-                throw new IllegalArgumentException(fieldName + " must contain digits only: " + id);
-            }
-        }
-        return cleaned;
+        return requireDigits(id, 1, 12, fieldName);
     }
 
-    /**
-     * Validates an 8 to 15 digit phone number string.
-     *
-     * @param phone     phone string
-     * @param fieldName descriptive name for error messages
-     * @return trimmed digit string
-     */
+    /** Validates a phone number (8 to 15 digits) */
     public static String requirePhone(String phone, String fieldName) {
-        String cleaned = requireText(phone, fieldName);
-        if (cleaned.length() < 8 || cleaned.length() > 15) {
-            throw new IllegalArgumentException(fieldName + " must be 8-15 digits: " + phone);
-        }
-        for (int i = 0; i < cleaned.length(); i++) {
-            char ch = cleaned.charAt(i);
-            if (ch < '0' || ch > '9') {
-                throw new IllegalArgumentException(fieldName + " must contain digits only: " + phone);
-            }
-        }
-        return cleaned;
+        return requireDigits(phone, 8, 15, fieldName);
     }
 
-    /**
-     * Validates an integer within an inclusive range.
-     *
-     * @param value     value to validate
-     * @param min       minimum allowed value
-     * @param max       maximum allowed value
-     * @param fieldName descriptive name for error messages
-     * @return validated value
-     */
+    /** Validates that an integer lies within an inclusive range */
     public static int requireRange(int value, int min, int max, String fieldName) {
         if (value < min || value > max) {
             throw new IllegalArgumentException(
                     fieldName + " must be between " + min + " and " + max + ": " + value);
         }
         return value;
+    }
+
+    /** Matches text case-insensitively against fixed options; returns the canonical spelling */
+    public static String requireOption(String value, String[] options, String fieldName) {
+        String cleaned = requireText(value, fieldName);
+        String allowed = "";
+        for (String option : options) {
+            if (option.compareToIgnoreCase(cleaned) == 0) {
+                return option;
+            }
+            allowed = allowed + (allowed.isEmpty() ? "" : ", ") + option;
+        }
+        throw new IllegalArgumentException(fieldName + " must be one of [" + allowed + "]: " + value);
     }
 }

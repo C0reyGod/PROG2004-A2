@@ -1,11 +1,11 @@
 /*
  * File: Attraction.java
- * Abstract base class modelling shared state and machinery for all park
- * attractions: identity, operator assignment, FIFO waiting line, visit history
- * and batch visitor serving.
+ * Abstract base class holding the state shared by every park attraction:
+ * identity, operator, FIFO waiting line, visit history and batch serving.
  */
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -15,7 +15,7 @@ import java.util.Queue;
 
 /**
  * Abstract superclass for theme park attractions such as rides and shows.
- * Cannot be instantiated directly; subclasses supply their own cycle rule.
+ * Cannot be instantiated directly; each subclass supplies its own cycle rule.
  */
 public abstract class Attraction {
 
@@ -34,20 +34,12 @@ public abstract class Attraction {
     private Staff operator;
     private int numOfCycles;
 
-    // ArrayDeque implements FIFO Queue efficiently without per-node LinkedList overhead
+    // ArrayDeque is a FIFO Queue with no fixed size limit
     private final Queue<Visitor> waitingLine = new ArrayDeque<>();
-    // ArrayList preserves service order, allows repeat visits, and supports fast iteration/copy-sorting
+    // ArrayList keeps service order and allows repeat visits by the same visitor
     private final ArrayList<Visitor> visitHistory = new ArrayList<>();
 
-    /**
-     * Constructs an Attraction with full metadata and capacity checks.
-     *
-     * @param attractionId    unique non-blank identifier (e.g., "ATT-101")
-     * @param name            attraction display name
-     * @param zone            themed park zone
-     * @param maxCapacity     maximum visitors served per cycle (1-200)
-     * @param durationMinutes cycle duration in minutes (1-180)
-     */
+    /** Constructs an Attraction with validated metadata */
     protected Attraction(String attractionId, String name, String zone,
                          int maxCapacity, int durationMinutes) {
         this.attractionId = Display.requireSafeText(attractionId, "Attraction ID");
@@ -56,359 +48,279 @@ public abstract class Attraction {
         this.maxCapacity = Display.requireRange(maxCapacity, MIN_CAPACITY, MAX_CAPACITY, "Max capacity");
         this.durationMinutes = Display.requireRange(
                 durationMinutes, MIN_DURATION_MINUTES, MAX_DURATION_MINUTES, "Duration (minutes)");
-        this.operator = null;
-        this.numOfCycles = 0;
     }
 
-    /**
-     * Overloaded constructor supplying default zone and cycle duration.
-     *
-     * @param attractionId unique attraction identifier
-     * @param name         attraction display name
-     * @param maxCapacity  maximum visitors served per cycle
-     */
+    /** Convenience constructor using the default zone and cycle duration */
     protected Attraction(String attractionId, String name, int maxCapacity) {
         this(attractionId, name, DEFAULT_ZONE, maxCapacity, DEFAULT_DURATION_MINUTES);
     }
 
-    /**
-     * Returns the concrete attraction category label.
-     *
-     * @return attraction type (e.g., "Ride" or "Show")
-     */
+    // Returns the category label ("Ride" or "Show") of the concrete subclass
     public abstract String getAttractionType();
 
-    /**
-     * Executes a single operating cycle according to subclass eligibility rules.
-     *
-     * @return true if the cycle ran, false if refused
-     */
+    // Runs one operating cycle under the subclass eligibility rule
     public abstract boolean runOneCycle();
 
-    // Returns immutable attraction ID
+    /** Returns the immutable attraction ID (no setter: the ID identifies the attraction) */
     public String getAttractionId() {
         return this.attractionId;
     }
 
-    // Returns attraction name
+    /** Returns the attraction name */
     public String getName() {
         return this.name;
     }
 
-    // Updates attraction name after validation
+    /** Updates the attraction name after validation */
     public void setName(String name) {
         this.name = Display.requireSafeText(name, "Attraction name");
     }
 
-    // Returns park zone
+    /** Returns the themed park zone */
     public String getZone() {
         return this.zone;
     }
 
-    // Updates park zone after validation
+    /** Updates the park zone after validation */
     public void setZone(String zone) {
         this.zone = Display.requireSafeText(zone, "Park zone");
     }
 
-    // Returns max visitors per cycle
+    /** Returns the maximum number of visitors served per cycle */
     public int getMaxCapacity() {
         return this.maxCapacity;
     }
 
-    // Updates max visitors per cycle within valid bounds
+    /** Updates the per-cycle capacity after validating the 1-200 range */
     public void setMaxCapacity(int maxCapacity) {
         this.maxCapacity = Display.requireRange(maxCapacity, MIN_CAPACITY, MAX_CAPACITY, "Max capacity");
     }
 
-    // Returns cycle duration in minutes
+    /** Returns the cycle duration in minutes */
     public int getDurationMinutes() {
         return this.durationMinutes;
     }
 
-    // Updates cycle duration within valid bounds
-    public void setDurationMinutes(int durationMinutes) {
-        this.durationMinutes = Display.requireRange(
-                durationMinutes, MIN_DURATION_MINUTES, MAX_DURATION_MINUTES, "Duration (minutes)");
-    }
-
-    // Returns currently assigned operator, or null if unassigned
+    /** Returns the assigned operator, or null when the attraction has none */
     public synchronized Staff getOperator() {
         return this.operator;
     }
 
-    // Returns number of completed cycles
+    /** Returns "Unassigned" or the assigned operator's log label */
+    public synchronized String getOperatorLabel() {
+        return (this.operator == null) ? "Unassigned" : this.operator.getLabel();
+    }
+
+    /** Returns the number of completed cycles */
     public synchronized int getNumOfCycles() {
         return this.numOfCycles;
     }
 
-    /**
-     * Assigns a staff member to operate this attraction.
-     *
-     * @param staff staff member to assign
-     */
-    public synchronized void assignOperator(Staff staff) {
-        Objects.requireNonNull(staff, "Operator must not be null.");
-        this.operator = staff;
-        System.out.println("[SUCCESS] Assigned operator " + staff.getName()
-                + " (ID " + staff.getId() + ") to " + this.name + ".");
-    }
-
-    /**
-     * Removes the currently assigned operator from this attraction.
-     */
-    public synchronized void removeOperator() {
-        if (this.operator == null) {
-            System.out.println("[WARNING] " + this.name + " currently has no operator to remove.");
-            return;
-        }
-        String previous = this.operator.getName();
-        this.operator = null;
-        System.out.println("[SUCCESS] Removed operator " + previous + " from " + this.name + ".");
-    }
-
-    // ------------------------------------------------------------------
-    // Part 3: Waiting Line (FIFO Queue)
-    // ------------------------------------------------------------------
-
-    /**
-     * Adds a visitor to the back of the waiting line if not already queued.
-     *
-     * @param visitor visitor joining the queue
-     * @return true if added, false if already waiting in this line
-     */
-    public synchronized boolean addVisitorToQueue(Visitor visitor) {
-        Objects.requireNonNull(visitor, "Visitor must not be null.");
-        if (this.waitingLine.contains(visitor)) {
-            System.out.println("[WARNING] " + visitor.getName() + " (ID " + visitor.getId()
-                    + ") is already waiting in the queue for " + this.name + ".");
-            return false;
-        }
-        this.waitingLine.offer(visitor);
-        System.out.println("[SUCCESS] " + visitor.getName() + " (ID " + visitor.getId()
-                + ") joined the waiting line for " + this.name
-                + ". Queue size: " + this.waitingLine.size());
-        return true;
-    }
-
-    /**
-     * Removes and returns the visitor at the front of the waiting line.
-     *
-     * @return next visitor to be served, or null if the queue is empty
-     */
-    public synchronized Visitor removeVisitorFromQueue() {
-        Visitor next = this.waitingLine.poll();
-        if (next == null) {
-            System.out.println("[WARNING] Cannot remove visitor: waiting line for "
-                    + this.name + " is empty.");
-            return null;
-        }
-        System.out.println("[SUCCESS] Removed " + next.getName() + " (ID " + next.getId()
-                + ") from the front of " + this.name + "'s waiting line. Remaining: "
-                + this.waitingLine.size());
-        return next;
-    }
-
-    /**
-     * Displays all waiting visitors in FIFO order using an Iterator.
-     */
-    public synchronized void printQueue() {
-        System.out.println("  Waiting Line - " + this.name + " (" + this.waitingLine.size() + " waiting):");
-        if (this.waitingLine.isEmpty()) {
-            System.out.println("    (empty)");
-            return;
-        }
-        printWithIterator(this.waitingLine.iterator());
-    }
-
-    // Returns an immutable snapshot of the current waiting line
-    public synchronized List<Visitor> getWaitingLineSnapshot() {
-        return List.copyOf(this.waitingLine);
-    }
-
-    // Returns number of waiting visitors
+    /** Returns the number of visitors currently waiting in line */
     public synchronized int getQueueSize() {
         return this.waitingLine.size();
     }
 
-    // ------------------------------------------------------------------
-    // Part 4: Visit History
-    // ------------------------------------------------------------------
-
-    /**
-     * Records a served visitor in this attraction's visit history.
-     *
-     * @param visitor served visitor
-     */
-    public synchronized void addVisitorToHistory(Visitor visitor) {
-        Objects.requireNonNull(visitor, "Visitor must not be null.");
-        this.visitHistory.add(visitor);
-        System.out.println("[SUCCESS] Recorded " + visitor.getName() + " (ID " + visitor.getId()
-                + ") in " + this.name + "'s visit history. Total served: " + this.visitHistory.size());
-    }
-
-    /**
-     * Checks whether a given visitor already appears in the visit history.
-     *
-     * @param visitor visitor to look for (matched by equals/ID)
-     * @return true if present at least once
-     */
-    public synchronized boolean checkVisitorFromHistory(Visitor visitor) {
-        Objects.requireNonNull(visitor, "Visitor must not be null.");
-        boolean found = this.visitHistory.contains(visitor);
-        System.out.println("[INFO] History check for " + visitor.getName()
-                + " (ID " + visitor.getId() + ") on " + this.name + ": "
-                + (found ? "FOUND" : "NOT FOUND"));
-        return found;
-    }
-
-    /**
-     * Reports and returns how many visitor seats this attraction has served.
-     *
-     * @return number of entries in visit history
-     */
-    public synchronized int numberOfVisitors() {
-        int count = this.visitHistory.size();
-        System.out.println("[INFO] " + this.name + " has served " + count + " visitor seat(s) so far.");
-        return count;
-    }
-
-    /**
-     * Displays all visitors in the visit history using an Iterator.
-     */
-    public synchronized void printHistory() {
-        System.out.println("  Visit History (Service Order) - " + this.name
-                + " (" + this.visitHistory.size() + " total):");
-        if (this.visitHistory.isEmpty()) {
-            System.out.println("    (no visitors served yet)");
-            return;
-        }
-        printWithIterator(this.visitHistory.iterator());
-    }
-
-    /**
-     * Displays a sorted copy of the visit history ordered naturally by visitor age.
-     */
-    public synchronized void printHistorySortedByAge() {
-        ArrayList<Visitor> sorted = new ArrayList<>(this.visitHistory);
-        Collections.sort(sorted);
-        System.out.println("  Visit History (Sorted by Age) - " + this.name
-                + " (" + sorted.size() + " total):");
-        if (sorted.isEmpty()) {
-            System.out.println("    (no visitors served yet)");
-            return;
-        }
-        printWithIterator(sorted.iterator());
-    }
-
-    /**
-     * Displays a sorted copy of the visit history ordered by a custom Comparator.
-     *
-     * @param comparator comparator defining the ordering
-     * @param orderLabel label describing the ordering for console output
-     */
-    public synchronized void printHistorySorted(Comparator<Visitor> comparator, String orderLabel) {
-        Objects.requireNonNull(comparator, "Comparator must not be null.");
-        ArrayList<Visitor> sorted = new ArrayList<>(this.visitHistory);
-        sorted.sort(comparator);
-        System.out.println("  Visit History (" + orderLabel + ") - " + this.name
-                + " (" + sorted.size() + " total):");
-        if (sorted.isEmpty()) {
-            System.out.println("    (no visitors served yet)");
-            return;
-        }
-        printWithIterator(sorted.iterator());
-    }
-
-    // Returns an immutable snapshot of the visit history
-    public synchronized List<Visitor> getVisitHistorySnapshot() {
-        return List.copyOf(this.visitHistory);
-    }
-
-    // Returns current seat count in visit history
+    /** Returns the total number of seats recorded in the visit history */
     public synchronized int getHistorySize() {
         return this.visitHistory.size();
     }
 
-    // ------------------------------------------------------------------
-    // Protected Cycle Helpers & Package Restore Support
-    // ------------------------------------------------------------------
+    /** Returns a defensive copy of the waiting line in FIFO order */
+    public synchronized List<Visitor> getWaitingLineSnapshot() {
+        return new ArrayList<>(this.waitingLine);
+    }
 
-    /**
-     * Serves up to maxCapacity visitors from the front of the waiting line and
-     * moves them into visitHistory.
-     *
-     * @return number of visitors served in this batch
-     */
+    /** Returns a defensive copy of the visit history in service order */
+    public synchronized List<Visitor> getVisitHistorySnapshot() {
+        return new ArrayList<>(this.visitHistory);
+    }
+
+    /** Assigns a staff member to operate this attraction */
+    public synchronized void assignOperator(Staff staff) {
+        if (staff == null) {
+            throw new IllegalArgumentException("Operator must not be null.");
+        }
+        this.operator = staff;
+        Display.log("SUCCESS", "Assigned operator " + staff.getLabel() + " to " + this.name + ".");
+    }
+
+    /** Removes the current operator, if there is one */
+    public synchronized void removeOperator() {
+        if (this.operator == null) {
+            Display.log("WARNING", this.name + " has no operator to remove.");
+            return;
+        }
+        Display.log("SUCCESS", "Removed operator " + this.operator.getLabel() + " from " + this.name + ".");
+        this.operator = null;
+    }
+
+    /** Adds a visitor to the back of the line unless they are already waiting */
+    public synchronized boolean addVisitorToQueue(Visitor visitor) {
+        if (visitor == null) {
+            throw new IllegalArgumentException("Visitor must not be null.");
+        }
+        if (this.waitingLine.contains(visitor)) {
+            Display.log("WARNING", visitor.getLabel() + " is already waiting for " + this.name + ".");
+            return false;
+        }
+        this.waitingLine.offer(visitor);
+        Display.log("SUCCESS", visitor.getLabel() + " joined the line for " + this.name
+                + ". Queue size: " + this.waitingLine.size());
+        return true;
+    }
+
+    /** Removes and returns the visitor at the front of the line; null when empty */
+    public synchronized Visitor removeVisitorFromQueue() {
+        Visitor next = this.waitingLine.poll();
+        if (next == null) {
+            Display.log("WARNING", "Cannot remove a visitor: the line for " + this.name + " is empty.");
+        } else {
+            Display.log("SUCCESS", "Next to be served: " + next.getLabel() + " left the line for "
+                    + this.name + ". Remaining: " + this.waitingLine.size());
+        }
+        return next;
+    }
+
+    /** Removes a specific visitor from the waiting line by ID */
+    public synchronized boolean removeVisitorFromQueueById(String visitorId) {
+        String id = Display.requireNumericId(visitorId, "Visitor ID");
+        Visitor removed = removeById(this.waitingLine, id);
+        if (removed == null) {
+            Display.log("WARNING", "Visitor ID " + id + " is not in the line for " + this.name + ".");
+            return false;
+        }
+        Display.log("SUCCESS", "Removed " + removed.getLabel() + " from the line for " + this.name + ".");
+        return true;
+    }
+
+    /** Displays the waiting visitors in the order they joined */
+    public synchronized void printQueue() {
+        Display.printVisitors("Waiting Line - " + this.name, this.waitingLine);
+    }
+
+    /** Records a served visitor in the visit history */
+    public synchronized void addVisitorToHistory(Visitor visitor) {
+        if (visitor == null) {
+            throw new IllegalArgumentException("Visitor must not be null.");
+        }
+        this.visitHistory.add(visitor);
+        Display.log("SUCCESS", "Recorded " + visitor.getLabel() + " in the history of " + this.name
+                + ". Total served: " + this.visitHistory.size());
+    }
+
+    /** Checks whether a visitor (equal by ID) appears in the history */
+    public synchronized boolean checkVisitorFromHistory(Visitor visitor) {
+        if (visitor == null) {
+            throw new IllegalArgumentException("Visitor must not be null.");
+        }
+        boolean found = this.visitHistory.contains(visitor);
+        Display.log("INFO", "History check for " + visitor.getLabel() + " on " + this.name
+                + ": " + (found ? "FOUND" : "NOT FOUND"));
+        return found;
+    }
+
+    /** Removes the first history record for the given visitor ID */
+    public synchronized boolean removeVisitorFromHistoryById(String visitorId) {
+        String id = Display.requireNumericId(visitorId, "Visitor ID");
+        Visitor removed = removeById(this.visitHistory, id);
+        if (removed == null) {
+            Display.log("WARNING", "Visitor ID " + id + " has no history entry in " + this.name + ".");
+            return false;
+        }
+        Display.log("SUCCESS", "Removed one history record for " + removed.getLabel()
+                + " from " + this.name + ".");
+        return true;
+    }
+
+    /** Reports how many visitor seats this attraction has served */
+    public synchronized int numberOfVisitors() {
+        Display.log("INFO", this.name + " has served " + this.visitHistory.size() + " visitor seat(s).");
+        return this.visitHistory.size();
+    }
+
+    /** Displays the history in service order */
+    public synchronized void printHistory() {
+        Display.printVisitors("Visit History (Service Order) - " + this.name, this.visitHistory);
+    }
+
+    /** Displays a copy of the history in natural (age) order */
+    public synchronized void printHistorySortedByAge() {
+        printHistorySorted(null, "Sorted by Age");
+    }
+
+    /** Displays a copy of the history ordered by the comparator (null means natural order) */
+    public synchronized void printHistorySorted(Comparator<Visitor> comparator, String orderLabel) {
+        ArrayList<Visitor> sorted = new ArrayList<>(this.visitHistory);
+        if (comparator == null) {
+            Collections.sort(sorted);
+        } else {
+            Collections.sort(sorted, comparator);
+        }
+        Display.printVisitors("Visit History (" + orderLabel + ") - " + this.name, sorted);
+    }
+
+    /** Moves up to maxCapacity visitors from the front of the line into the history */
     protected synchronized int serveNextBatch() {
         int served = 0;
         while (served < this.maxCapacity && !this.waitingLine.isEmpty()) {
             Visitor visitor = this.waitingLine.poll();
             this.visitHistory.add(visitor);
             served++;
-            System.out.println("    -> Served: " + visitor.getName()
-                    + " (ID " + visitor.getId() + ", " + visitor.getTicketType() + ")");
+            System.out.println("    -> Served: " + visitor.getLabel() + ", " + visitor.getTicketType());
         }
         return served;
     }
 
-    // Increments the cycle counter after a cycle completes
+    /** Counts one more completed cycle */
     protected synchronized void incrementCycles() {
-        this.numOfCycles = this.numOfCycles + 1;
+        this.numOfCycles++;
     }
 
-    // Package-private restore helper used exclusively by ParkIO during load
+    /** Package-private: lets ParkIO rebuild the state of a freshly constructed attraction */
     synchronized void restoreSnapshot(Staff operator, int numOfCycles,
                                       List<Visitor> waiting, List<Visitor> history) {
-        if (numOfCycles < 0) {
-            throw new IllegalArgumentException("Cycle count cannot be negative: " + numOfCycles);
-        }
-        Objects.requireNonNull(waiting, "waiting list must not be null");
-        Objects.requireNonNull(history, "history list must not be null");
         this.operator = operator;
-        this.numOfCycles = numOfCycles;
+        this.numOfCycles = Display.requireRange(numOfCycles, 0, Integer.MAX_VALUE, "Cycle count");
         this.waitingLine.clear();
-        for (Visitor v : waiting) {
-            Objects.requireNonNull(v, "waiting visitor must not be null");
-            if (!this.waitingLine.contains(v)) {
-                this.waitingLine.offer(v);
+        for (Visitor visitor : waiting) {
+            if (!this.waitingLine.contains(visitor)) {
+                this.waitingLine.offer(visitor);
             }
         }
         this.visitHistory.clear();
-        for (Visitor v : history) {
-            Objects.requireNonNull(v, "history visitor must not be null");
-            this.visitHistory.add(v);
-        }
+        this.visitHistory.addAll(history);
     }
 
-    // Shared Iterator traversal helper formatting one visitor per line
-    private static void printWithIterator(Iterator<Visitor> iterator) {
-        int index = 1;
+    /** Removes the first visitor with the given ID from a collection; null when absent */
+    private static Visitor removeById(Collection<Visitor> visitors, String id) {
+        Iterator<Visitor> iterator = visitors.iterator();
         while (iterator.hasNext()) {
-            Visitor v = iterator.next();
-            System.out.println("    " + index + ". ID " + v.getId() + " | " + v.getName()
-                    + " | Age " + v.getAge() + " | " + v.getTicketType());
-            index++;
+            Visitor current = iterator.next();
+            if (current.getId().equals(id)) {
+                iterator.remove();
+                return current;
+            }
         }
+        return null;
     }
 
-    // Formats shared attraction metadata using Display helpers
+    /** Formats the shared attraction fields into aligned key-value rows */
     @Override
-    public String toString() {
-        String opLabel = (this.operator == null) ? "Unassigned"
-                : this.operator.getName() + " (ID " + this.operator.getId() + ")";
+    public synchronized String toString() {
         return Display.field("Attraction ID", this.attractionId)
                 + Display.field("Name", this.name)
                 + Display.field("Type", getAttractionType())
                 + Display.field("Zone", this.zone)
                 + Display.field("Max Capacity / Cycle", this.maxCapacity)
                 + Display.field("Duration (mins)", this.durationMinutes)
-                + Display.field("Operator", opLabel)
+                + Display.field("Operator", getOperatorLabel())
                 + Display.field("Cycles Completed", this.numOfCycles)
-                + Display.field("Waiting in Queue", getQueueSize())
-                + Display.field("Total Seats Served", getHistorySize());
+                + Display.field("Waiting in Queue", this.waitingLine.size())
+                + Display.field("Total Seats Served", this.visitHistory.size());
     }
 
-    // Two attractions of the same type are equal when their attractionId matches
+    /** Two attractions of the same type are equal when their IDs match */
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -417,10 +329,10 @@ public abstract class Attraction {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        Attraction other = (Attraction) o;
-        return Objects.equals(this.attractionId, other.attractionId);
+        return this.attractionId.equals(((Attraction) o).attractionId);
     }
 
+    /** Consistent with equals(): hashes on the ID only */
     @Override
     public int hashCode() {
         return Objects.hash(this.attractionId);

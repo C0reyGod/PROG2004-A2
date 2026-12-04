@@ -1,13 +1,14 @@
 /*
  * File: Person.java
- * Abstract base class sharing common identity, contact and equality rules
- * for all people tracked by the theme park.
+ * Abstract base class sharing identity, contact details and equality rules
+ * for every kind of person tracked by the theme park.
  */
 import java.util.Objects;
 
 /**
  * Abstract base class representing a person in the theme park system.
- * Captures shared numeric ID, demographic details, validation and equality.
+ * Holds the shared numeric ID, demographic details, registration order,
+ * validation and equality.
  */
 public abstract class Person {
 
@@ -18,105 +19,90 @@ public abstract class Person {
 
     private static final String[] VALID_GENDERS = {"Male", "Female", "Other", DEFAULT_GENDER};
 
+    // Shared sequence counter: every Person created gets the next registration number
+    private static int nextRegistrationNumber = 1;
+
     private final String id;
+    private final int registrationNumber;
     private String name;
     private int age;
     private String gender;
     private String phone;
 
-    /**
-     * Constructs a Person with full demographic validation.
-     *
-     * @param id     digits-only unique identifier
-     * @param name   full name
-     * @param age    age in years (1-120)
-     * @param gender Male, Female, Other, or Not specified
-     * @param phone  8-15 digit contact number
-     */
+    /** Validates every field on creation so an invalid Person can never exist */
     protected Person(String id, String name, int age, String gender, String phone) {
         this.id = Display.requireNumericId(id, "Person ID");
+        this.registrationNumber = nextRegistrationNumber++;
         this.name = Display.requireSafeText(name, "Name");
         this.age = Display.requireRange(age, MIN_AGE, MAX_AGE, "Age");
         this.gender = requireGender(gender);
         this.phone = Display.requirePhone(phone, "Phone");
     }
 
-    /**
-     * Overloaded constructor supplying default gender and contact phone.
-     *
-     * @param id   digits-only unique identifier
-     * @param name full name
-     * @param age  age in years
-     */
+    /** Convenience constructor using the default gender and contact phone */
     protected Person(String id, String name, int age) {
         this(id, name, age, DEFAULT_GENDER, DEFAULT_PHONE);
     }
 
-    /**
-     * Returns the role category label implemented by each concrete subclass.
-     *
-     * @return person category name
-     */
+    // Returns the category label ("Staff" or "Visitor") of the concrete subclass
     public abstract String getPersonType();
 
-    // Validates gender case-insensitively and returns canonical capitalisation
+    /** Validates gender case-insensitively and returns the canonical spelling */
     public static String requireGender(String gender) {
-        String cleaned = Display.requireText(gender, "Gender");
-        for (String valid : VALID_GENDERS) {
-            if (valid.equalsIgnoreCase(cleaned)) {
-                return valid;
-            }
-        }
-        throw new IllegalArgumentException(
-                "Gender must be Male, Female, Other, or Not specified: " + gender);
+        return Display.requireOption(gender, VALID_GENDERS, "Gender");
     }
 
-    // Returns the immutable numeric ID
+    /** Returns the immutable numeric ID (no setter: the ID identifies the person) */
     public String getId() {
         return this.id;
     }
 
-    // Returns the person's full name
+    /** Returns the sequence number assigned on creation; lower means registered earlier */
+    public int getRegistrationNumber() {
+        return this.registrationNumber;
+    }
+
+    /** Returns a short log label such as "Alice Morgan (ID 1001)" */
+    public String getLabel() {
+        return this.name + " (ID " + this.id + ")";
+    }
+
+    /** Returns the full name */
     public String getName() {
         return this.name;
     }
 
-    // Updates the person's name after delimiter-safe text validation
+    /** Updates the full name after validation */
     public void setName(String name) {
         this.name = Display.requireSafeText(name, "Name");
     }
 
-    // Returns the person's age in years
+    /** Returns the age in years */
     public int getAge() {
         return this.age;
     }
 
-    // Updates the person's age within valid bounds
+    /** Updates the age after validating the 1-120 range */
     public void setAge(int age) {
         this.age = Display.requireRange(age, MIN_AGE, MAX_AGE, "Age");
     }
 
-    // Returns the canonical gender label
+    /** Returns the canonical gender label */
     public String getGender() {
         return this.gender;
     }
 
-    // Updates gender after validation
-    public void setGender(String gender) {
-        this.gender = requireGender(gender);
-    }
-
-    // Returns the contact phone number
+    /** Returns the contact phone number */
     public String getPhone() {
         return this.phone;
     }
 
-    // Updates contact phone after digit validation
+    /** Updates the contact phone after validating 8-15 digits */
     public void setPhone(String phone) {
         this.phone = Display.requirePhone(phone, "Phone");
     }
 
-    // Formats all shared demographic fields using Display helpers
+    /** Formats the shared demographic fields using Display helpers */
     @Override
     public String toString() {
         return Display.field("Person Type", getPersonType())
@@ -127,7 +113,7 @@ public abstract class Person {
                 + Display.field("Phone", this.phone);
     }
 
-    // Two objects of the same Person subclass represent the same person if IDs match
+    /** Two people of the same subclass are the same person when their IDs match */
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -136,11 +122,10 @@ public abstract class Person {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        Person other = (Person) o;
-        return Objects.equals(this.id, other.id);
+        return this.id.equals(((Person) o).id);
     }
 
-    // Consistent with equals(): hashes strictly on id
+    /** Consistent with equals(): hashes on the ID only */
     @Override
     public int hashCode() {
         return Objects.hash(this.id);

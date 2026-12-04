@@ -1,14 +1,13 @@
 /*
  * File: Ride.java
  * Models a mechanical park ride that extends Attraction and implements
- * Inspectable. Requires an operator, waiting visitors, and open status to run.
+ * Inspectable. Needs an operator, waiting visitors and open status to run.
  */
-import java.util.Objects;
 
 /**
- * Concrete attraction representing a mechanical ride (e.g., roller coaster).
- * Must pass safety inspections through Inspectable and only runs when staffed,
- * open, and at least one visitor is waiting.
+ * Concrete attraction representing a mechanical ride such as a roller coaster.
+ * Enforces a minimum rider height, must pass safety inspections, and only runs
+ * when staffed, open and with at least one visitor waiting.
  */
 public class Ride extends Attraction implements Inspectable {
 
@@ -22,17 +21,7 @@ public class Ride extends Attraction implements Inspectable {
     private boolean closedForInspection;
     private String lastInspectionOutcome;
 
-    /**
-     * Creates a Ride with full technical and safety parameters.
-     *
-     * @param attractionId    unique ride identifier
-     * @param name            ride name
-     * @param zone            park zone
-     * @param maxCapacity     maximum visitors per cycle
-     * @param durationMinutes ride duration in minutes
-     * @param rideCategory    category (e.g., "Roller Coaster", "Water Ride")
-     * @param minHeightCm     minimum rider height in cm (0-220)
-     */
+    /** Creates a Ride with full technical and safety parameters */
     public Ride(String attractionId, String name, String zone, int maxCapacity, int durationMinutes,
                 String rideCategory, int minHeightCm) {
         super(attractionId, name, zone, maxCapacity, durationMinutes);
@@ -43,138 +32,127 @@ public class Ride extends Attraction implements Inspectable {
         this.lastInspectionOutcome = DEFAULT_OUTCOME;
     }
 
-    /**
-     * Overloaded constructor using default zone, duration, and 120 cm height limit.
-     *
-     * @param attractionId unique ride identifier
-     * @param name         ride name
-     * @param maxCapacity  maximum visitors per cycle
-     * @param rideCategory category label
-     */
+    /** Convenience constructor using the default zone, duration and 120 cm height limit */
     public Ride(String attractionId, String name, int maxCapacity, String rideCategory) {
         this(attractionId, name, DEFAULT_ZONE, maxCapacity, DEFAULT_DURATION_MINUTES,
                 rideCategory, DEFAULT_MIN_HEIGHT_CM);
     }
 
+    /** Returns 'Ride' as the attraction type label */
     @Override
     public String getAttractionType() {
         return "Ride";
     }
 
-    // Returns the ride category
+    /** Returns the ride category (e.g. "Roller Coaster", "Water Ride") */
     public String getRideCategory() {
         return this.rideCategory;
     }
 
-    // Updates the ride category after validation
-    public void setRideCategory(String rideCategory) {
-        this.rideCategory = Display.requireSafeText(rideCategory, "Ride category");
-    }
-
-    // Returns minimum rider height in cm
+    /** Returns the minimum rider height in centimetres */
     public int getMinHeightCm() {
         return this.minHeightCm;
     }
 
-    // Updates minimum rider height within valid range
-    public void setMinHeightCm(int minHeightCm) {
-        this.minHeightCm = Display.requireRange(
-                minHeightCm, MIN_RIDE_HEIGHT_CM, MAX_RIDE_HEIGHT_CM, "Minimum height (cm)");
-    }
-
-    // Checks whether a visitor meets this ride's height advisory
+    /** Checks whether a visitor meets this ride's height requirement */
     public boolean meetsHeightRequirement(Visitor visitor) {
-        Objects.requireNonNull(visitor, "Visitor must not be null.");
         return visitor.getHeightCm() >= this.minHeightCm;
     }
 
-    // ------------------------------------------------------------------
-    // Inspectable Implementation
-    // ------------------------------------------------------------------
+    /** Rides refuse visitors below the minimum height; shows have no such rule */
+    @Override
+    public synchronized boolean addVisitorToQueue(Visitor visitor) {
+        if (visitor != null && !meetsHeightRequirement(visitor)) {
+            Display.log("WARNING", visitor.getLabel() + " does not meet the " + this.minHeightCm
+                    + " cm minimum height for " + getName() + " and cannot join the line.");
+            return false;
+        }
+        return super.addVisitorToQueue(visitor);
+    }
 
+    // ---- Inspectable implementation ----
+
+    /** Returns the label shown in inspection log messages */
     @Override
     public String getInspectableLabel() {
         return "Ride [" + getAttractionId() + "] " + getName();
     }
 
+    /** Returns true while the ride is closed for inspection */
     @Override
     public synchronized boolean isClosedForInspection() {
         return this.closedForInspection;
     }
 
+    /** Closes the ride and records which staff member is inspecting it */
     @Override
     public synchronized void beginInspection(Staff inspector) {
-        Objects.requireNonNull(inspector, "Inspector must not be null.");
         this.closedForInspection = true;
-        System.out.println("[NOTICE] " + getInspectableLabel()
-                + " is now CLOSED for safety inspection by " + inspector.getName() + ".");
+        Display.log("NOTICE", getInspectableLabel() + " is now CLOSED for safety inspection by "
+                + inspector.getLabel() + ".");
     }
 
+    /** Records the outcome and reopens the ride when the inspection passed */
     @Override
     public synchronized void completeInspection(Staff inspector, String outcome, boolean passed) {
-        Objects.requireNonNull(inspector, "Inspector must not be null.");
-        String cleanedOutcome = Display.requireSafeText(outcome, "Inspection outcome");
         this.lastInspectionOutcome = (passed ? "PASS: " : "FAIL: ")
-                + cleanedOutcome + " (Inspector: " + inspector.getName() + ")";
+                + Display.requireSafeText(outcome, "Inspection outcome")
+                + " (Inspector: " + inspector.getName() + ")";
         this.closedForInspection = !passed;
-        System.out.println((passed ? "[SUCCESS] " : "[WARNING] ") + getInspectableLabel()
-                + " inspection recorded -> " + this.lastInspectionOutcome
-                + ". Status: " + (this.closedForInspection ? "CLOSED" : "OPEN") + ".");
+        Display.log(passed ? "SUCCESS" : "WARNING", getInspectableLabel() + " inspection recorded -> "
+                + this.lastInspectionOutcome + ". Status: "
+                + (this.closedForInspection ? "CLOSED" : "OPEN") + ".");
     }
 
+    /** Returns the outcome recorded by the most recent inspection */
     @Override
     public synchronized String getLastInspectionOutcome() {
         return this.lastInspectionOutcome;
     }
 
+    /** Returns 'OPEN' or 'CLOSED' together with the last inspection outcome */
     @Override
     public synchronized String getInspectionStatus() {
         return (this.closedForInspection ? "CLOSED" : "OPEN")
                 + " | Last outcome: " + this.lastInspectionOutcome;
     }
 
-    // Package-private restore helper used by ParkIO
+    /** Package-private restore helper used by ParkIO */
     synchronized void restoreInspectionState(boolean closed, String outcome) {
         this.closedForInspection = closed;
         this.lastInspectionOutcome = Display.requireSafeText(outcome, "Inspection outcome");
     }
 
-    // ------------------------------------------------------------------
-    // Part 5: Operating a Ride Cycle
-    // ------------------------------------------------------------------
+    // ---- Part 5: operating a ride cycle ----
 
-    /**
-     * Runs one ride cycle only if an operator is assigned, the ride is open,
-     * and at least one visitor is waiting in the queue.
-     *
-     * @return true if the cycle ran, false if refused
+/**
+     * Runs one ride cycle only when an operator is assigned, the ride is open
+     * and at least one visitor is waiting; otherwise reports why it refused.
      */
     @Override
     public synchronized boolean runOneCycle() {
         if (getOperator() == null) {
-            System.out.println("[WARNING] Ride '" + getName() + "' refused to run: no operator assigned.");
+            Display.log("WARNING", "Ride '" + getName() + "' refused to run: no operator assigned.");
             return false;
         }
         if (this.closedForInspection) {
-            System.out.println("[WARNING] Ride '" + getName()
-                    + "' refused to run: currently closed for inspection.");
+            Display.log("WARNING", "Ride '" + getName() + "' refused to run: closed for inspection.");
             return false;
         }
         if (getQueueSize() == 0) {
-            System.out.println("[WARNING] Ride '" + getName()
-                    + "' refused to run: no visitors waiting in the line.");
+            Display.log("WARNING", "Ride '" + getName() + "' refused to run: no visitors waiting.");
             return false;
         }
-
-        System.out.println("[CYCLE] Ride '" + getName() + "' starting cycle #"
-                + (getNumOfCycles() + 1) + " (Operator: " + getOperator().getName() + ")...");
+        Display.log("CYCLE", "Ride '" + getName() + "' starting cycle #" + (getNumOfCycles() + 1)
+                + " (Operator: " + getOperator().getName() + ")...");
         int served = serveNextBatch();
         incrementCycles();
-        System.out.println("[SUCCESS] Ride '" + getName() + "' completed cycle #"
-                + getNumOfCycles() + ", serving " + served + " visitor(s).");
+        Display.log("SUCCESS", "Ride '" + getName() + "' completed cycle #" + getNumOfCycles()
+                + ", serving " + served + " visitor(s).");
         return true;
     }
 
+    /** Appends the ride-specific fields to the shared Attraction summary */
     @Override
     public String toString() {
         return super.toString()
