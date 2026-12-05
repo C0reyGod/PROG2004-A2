@@ -29,7 +29,8 @@ console output.
 - **Concurrency** - `AttractionRunner` and `TimedCrudWorker` run on a thread
   pool, with a synchronized total of served visitors.
 - **Interactive console** - `ParkConsole` provides keyboard-validated CRUD
-  submenus for every part, alongside the scripted demonstrations.
+  submenus for every part, collecting complete staff, visitor, ride, show and
+  toilet details alongside the scripted demonstrations.
 
 ## How to compile and run
 
