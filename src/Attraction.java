@@ -55,10 +55,22 @@ public abstract class Attraction {
         this(attractionId, name, DEFAULT_ZONE, maxCapacity, DEFAULT_DURATION_MINUTES);
     }
 
-    // Returns the category label ("Ride" or "Show") of the concrete subclass
+    // Counter for placeholder IDs handed out by the default constructors of Ride and Show
+    private static int nextDefaultAttraction = 900;
+
+    /** Returns a fresh attraction ID for rides and shows created through a default constructor */
+    protected static String nextDefaultAttractionId() {
+        nextDefaultAttraction++;
+        return "ATT-" + nextDefaultAttraction;
+    }
+
+    /** Returns the category label ("Ride" or "Show") of the concrete subclass */
     public abstract String getAttractionType();
 
-    // Runs one operating cycle under the subclass eligibility rule
+    /** Returns this attraction as an inspection target, or null when the type cannot be inspected */
+    public abstract Inspectable asInspectable();
+
+    /** Runs one operating cycle under the subclass eligibility rule */
     public abstract boolean runOneCycle();
 
     /** Returns the immutable attraction ID (no setter: the ID identifies the attraction) */
@@ -99,6 +111,12 @@ public abstract class Attraction {
     /** Returns the cycle duration in minutes */
     public int getDurationMinutes() {
         return this.durationMinutes;
+    }
+
+    /** Updates the cycle duration after range validation */
+    public void setDurationMinutes(int durationMinutes) {
+        this.durationMinutes = Display.requireRange(
+                durationMinutes, MIN_DURATION_MINUTES, MAX_DURATION_MINUTES, "Duration (minutes)");
     }
 
     /** Returns the assigned operator, or null when the attraction has none */
@@ -267,7 +285,7 @@ public abstract class Attraction {
             Visitor visitor = this.waitingLine.poll();
             this.visitHistory.add(visitor);
             served++;
-            System.out.println("    -> Served: " + visitor.getLabel() + ", " + visitor.getTicketType());
+            Display.log("SERVED", visitor.getLabel() + ", " + visitor.getTicketType());
         }
         return served;
     }
@@ -275,6 +293,25 @@ public abstract class Attraction {
     /** Counts one more completed cycle */
     protected synchronized void incrementCycles() {
         this.numOfCycles++;
+    }
+
+    /** Serialises this attraction as one comma-separated backup record; each subclass builds its own line */
+    public abstract String toCsv();
+
+    /** Returns the four trailing columns shared by every attraction: operator, cycles, queue, history */
+    protected synchronized String commonCsv() {
+        String operatorId = (this.operator == null) ? "" : this.operator.getId();
+        return operatorId + "," + this.numOfCycles + "," + joinIds(this.waitingLine)
+                + "," + joinIds(this.visitHistory);
+    }
+
+    /** Joins visitor IDs with ';' for the waiting-line and history columns */
+    protected static String joinIds(Collection<Visitor> visitors) {
+        String ids = "";
+        for (Visitor v : visitors) {
+            ids = ids + (ids.isEmpty() ? "" : ";") + v.getId();
+        }
+        return ids;
     }
 
     /** Package-private: lets ParkIO rebuild the state of a freshly constructed attraction */

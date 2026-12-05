@@ -38,10 +38,21 @@ public class Ride extends Attraction implements Inspectable {
                 rideCategory, DEFAULT_MIN_HEIGHT_CM);
     }
 
+    /** Default constructor: auto ID, 20-seat family ride with the default zone, duration and height rule */
+    public Ride() {
+        this(nextDefaultAttractionId(), "New Ride", 20, "Family");
+    }
+
     /** Returns 'Ride' as the attraction type label */
     @Override
     public String getAttractionType() {
         return "Ride";
+    }
+
+    /** A Ride implements Inspectable, so it offers itself as the inspection target */
+    @Override
+    public Inspectable asInspectable() {
+        return this;
     }
 
     /** Returns the ride category (e.g. "Roller Coaster", "Water Ride") */
@@ -49,9 +60,20 @@ public class Ride extends Attraction implements Inspectable {
         return this.rideCategory;
     }
 
+    /** Updates the ride category after blank and length checks */
+    public void setRideCategory(String rideCategory) {
+        this.rideCategory = Display.requireSafeText(rideCategory, "Ride category");
+    }
+
     /** Returns the minimum rider height in centimetres */
     public int getMinHeightCm() {
         return this.minHeightCm;
+    }
+
+    /** Updates the minimum height rule after range validation */
+    public void setMinHeightCm(int minHeightCm) {
+        this.minHeightCm = Display.requireRange(
+                minHeightCm, MIN_RIDE_HEIGHT_CM, MAX_RIDE_HEIGHT_CM, "Minimum height (cm)");
     }
 
     /** Checks whether a visitor meets this ride's height requirement */
@@ -159,5 +181,13 @@ public class Ride extends Attraction implements Inspectable {
                 + Display.field("Ride Category", this.rideCategory)
                 + Display.field("Min Height (cm)", this.minHeightCm)
                 + Display.field("Inspection Status", getInspectionStatus());
+    }
+
+    /** Builds the RIDE backup record: shared columns, ride columns, then the common trailing columns */
+    @Override
+    public synchronized String toCsv() {
+        return "RIDE," + getAttractionId() + "," + getName() + "," + getZone() + "," + getMaxCapacity()
+                + "," + getDurationMinutes() + "," + this.rideCategory + "," + this.minHeightCm + ","
+                + this.closedForInspection + "," + this.lastInspectionOutcome + "," + commonCsv();
     }
 }

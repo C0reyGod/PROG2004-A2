@@ -32,6 +32,20 @@ public class Toilet implements Inspectable {
         this.lastInspectionOutcome = DEFAULT_OUTCOME;
     }
 
+    // Counter for placeholder IDs handed out by the default constructor
+    private static int nextDefaultToilet = 0;
+
+    /** Default constructor: auto ID, main entrance location, 4 stalls, wheelchair accessible */
+    public Toilet() {
+        this(nextDefaultFacilityId(), "Main Entrance", 4, true);
+    }
+
+    /** Returns a fresh facility ID for toilets created through the default constructor */
+    private static String nextDefaultFacilityId() {
+        nextDefaultToilet++;
+        return "FAC-D" + nextDefaultToilet;
+    }
+
     /** Returns the immutable facility ID */
     public String getFacilityId() {
         return this.facilityId;
@@ -60,6 +74,11 @@ public class Toilet implements Inspectable {
     /** Returns true when the facility is wheelchair accessible */
     public boolean isWheelchairAccessible() {
         return this.wheelchairAccessible;
+    }
+
+    /** Records whether step-free wheelchair access is available */
+    public void setWheelchairAccessible(boolean wheelchairAccessible) {
+        this.wheelchairAccessible = wheelchairAccessible;
     }
 
     /** Lets a visitor enter unless the facility is closed for inspection */
@@ -120,7 +139,7 @@ public class Toilet implements Inspectable {
                 + " | Last outcome: " + this.lastInspectionOutcome;
     }
 
-    // Package-private restore helper used by ParkIO
+    /** Package-private restore helper used by ParkIO */
     void restoreInspectionState(boolean closed, String outcome) {
         this.closedForInspection = closed;
         this.lastInspectionOutcome = Display.requireSafeText(outcome, "Inspection outcome");
@@ -135,6 +154,13 @@ public class Toilet implements Inspectable {
                 + Display.field("Stall Count", this.stallCount)
                 + Display.field("Accessible", this.wheelchairAccessible ? "Yes" : "No")
                 + Display.field("Inspection Status", getInspectionStatus());
+    }
+
+    /** Builds the TOILET backup record as comma-separated fields */
+    public synchronized String toCsv() {
+        return "TOILET," + this.facilityId + "," + this.location + "," + this.stallCount + ","
+                + this.wheelchairAccessible + "," + this.closedForInspection + ","
+                + this.lastInspectionOutcome;
     }
 
     /** Two toilets are equal when their facility IDs match */

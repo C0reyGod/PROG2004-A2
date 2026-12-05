@@ -36,10 +36,21 @@ public class Show extends Attraction {
                 DEFAULT_STAGE, showCategory, DEFAULT_PERFORMERS);
     }
 
+    /** Default constructor: auto ID, 30-seat musical with the default zone, duration, stage and cast size */
+    public Show() {
+        this(nextDefaultAttractionId(), "New Show", 30, "Musical");
+    }
+
     /** Returns 'Show' as the attraction type label */
     @Override
     public String getAttractionType() {
         return "Show";
+    }
+
+    /** A Show has no Inspectable behaviour, so it offers no inspection target */
+    @Override
+    public Inspectable asInspectable() {
+        return null;
     }
 
     /** Returns the stage or theatre name */
@@ -47,14 +58,30 @@ public class Show extends Attraction {
         return this.stageName;
     }
 
+    /** Updates the stage name after blank and length checks */
+    public void setStageName(String stageName) {
+        this.stageName = Display.requireSafeText(stageName, "Stage name");
+    }
+
     /** Returns the show genre (e.g. "Live Stunt", "Musical") */
     public String getShowCategory() {
         return this.showCategory;
     }
 
+    /** Updates the show genre after blank and length checks */
+    public void setShowCategory(String showCategory) {
+        this.showCategory = Display.requireSafeText(showCategory, "Show category");
+    }
+
     /** Returns the number of cast performers */
     public int getPerformerCount() {
         return this.performerCount;
+    }
+
+    /** Updates the cast size after range validation */
+    public void setPerformerCount(int performerCount) {
+        this.performerCount = Display.requireRange(
+                performerCount, MIN_PERFORMERS, MAX_PERFORMERS, "Performer count");
     }
 
 /**
@@ -88,5 +115,13 @@ public class Show extends Attraction {
                 + Display.field("Stage Name", this.stageName)
                 + Display.field("Show Category", this.showCategory)
                 + Display.field("Performer Count", this.performerCount);
+    }
+
+    /** Builds the SHOW backup record: shared columns, show columns, then the common trailing columns */
+    @Override
+    public synchronized String toCsv() {
+        return "SHOW," + getAttractionId() + "," + getName() + "," + getZone() + "," + getMaxCapacity()
+                + "," + getDurationMinutes() + "," + this.stageName + "," + this.showCategory + ","
+                + this.performerCount + "," + commonCsv();
     }
 }
