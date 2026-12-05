@@ -201,7 +201,7 @@ public final class ParkConsole {
         } while (op != 0);
     }
 
-    /** Adds a new ride, show or toilet from keyboard input */
+    /** Adds a ride, show or toilet, reading every field from the keyboard */
     private static void addAsset(ThemePark park) {
         int kind = readInt("  Add (1=Ride, 2=Show, 3=Toilet): ", 1, 3);
         String id = readText("  ID (e.g. ATT-301 or FAC-T2): ");
@@ -209,17 +209,28 @@ public final class ParkConsole {
             String location = readText("  Location: ");
             int stalls = readInt("  Stalls (" + Toilet.MIN_STALLS + "-" + Toilet.MAX_STALLS + "): ",
                     Toilet.MIN_STALLS, Toilet.MAX_STALLS);
-            park.registerToilet(new Toilet(id, location, stalls, true));
+            boolean accessible = readInt("  Wheelchair Accessible (1=Yes, 0=No): ", 0, 1) == 1;
+            park.registerToilet(new Toilet(id, location, stalls, accessible));
             return;
         }
         String name = readText("  Name: ");
+        String zone = readText("  Zone: ");
         int capacity = readInt("  Capacity per cycle (" + Attraction.MIN_CAPACITY + "-"
                 + Attraction.MAX_CAPACITY + "): ", Attraction.MIN_CAPACITY, Attraction.MAX_CAPACITY);
-        String category = readText("  Category: ");
+        int duration = readInt("  Duration in minutes (" + Attraction.MIN_DURATION_MINUTES + "-"
+                + Attraction.MAX_DURATION_MINUTES + "): ",
+                Attraction.MIN_DURATION_MINUTES, Attraction.MAX_DURATION_MINUTES);
         if (kind == 1) {
-            park.registerAttraction(new Ride(id, name, capacity, category));
+            String category = readText("  Ride Category: ");
+            int minHeight = readInt("  Min Height cm (" + Ride.MIN_RIDE_HEIGHT_CM + "-"
+                    + Ride.MAX_RIDE_HEIGHT_CM + "): ", Ride.MIN_RIDE_HEIGHT_CM, Ride.MAX_RIDE_HEIGHT_CM);
+            park.registerAttraction(new Ride(id, name, zone, capacity, duration, category, minHeight));
         } else {
-            park.registerAttraction(new Show(id, name, capacity, category));
+            String stage = readText("  Stage Name: ");
+            String category = readText("  Show Category: ");
+            int performers = readInt("  Performer Count (" + Show.MIN_PERFORMERS + "-"
+                    + Show.MAX_PERFORMERS + "): ", Show.MIN_PERFORMERS, Show.MAX_PERFORMERS);
+            park.registerAttraction(new Show(id, name, zone, capacity, duration, stage, category, performers));
         }
     }
 
