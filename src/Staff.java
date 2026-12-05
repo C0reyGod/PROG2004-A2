@@ -38,6 +38,11 @@ public class Staff extends Person {
                 role, DEFAULT_DEPARTMENT, DEFAULT_SHIFT, DEFAULT_CERTIFIED);
     }
 
+    /** Default constructor: placeholder ID, age 18, generic role and default work details */
+    public Staff() {
+        this(nextDefaultPersonId(), "New Staff", 18, "Staff");
+    }
+
     /** Returns 'Staff' as the person type label */
     @Override
     public String getPersonType() {
@@ -83,6 +88,11 @@ public class Staff extends Person {
     /** Returns true when certified to perform safety inspections */
     public boolean isInspectionCertified() {
         return this.inspectionCertified;
+    }
+
+    /** Records whether the staff member holds a current inspection certificate */
+    public void setInspectionCertified(boolean inspectionCertified) {
+        this.inspectionCertified = inspectionCertified;
     }
 
 /**

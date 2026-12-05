@@ -45,6 +45,11 @@ public class Visitor extends Person implements Comparable<Visitor> {
         this(id, name, age, DEFAULT_TICKET_TYPE);
     }
 
+    /** Default constructor: placeholder ID, age 18 and a Standard ticket */
+    public Visitor() {
+        this(nextDefaultPersonId(), "New Visitor", 18);
+    }
+
     /** Returns 'Visitor' as the person type label */
     @Override
     public String getPersonType() {

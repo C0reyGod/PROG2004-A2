@@ -22,6 +22,9 @@ public abstract class Person {
     // Shared sequence counter: every Person created gets the next registration number
     private static int nextRegistrationNumber = 1;
 
+    // Counter for placeholder IDs handed out by the default constructors of Staff and Visitor
+    private static int nextDefaultId = 8000;
+
     private final String id;
     private final int registrationNumber;
     private String name;
@@ -44,12 +47,18 @@ public abstract class Person {
         this(id, name, age, DEFAULT_GENDER, DEFAULT_PHONE);
     }
 
-    // Returns the category label ("Staff" or "Visitor") of the concrete subclass
+    /** Returns the category label ("Staff" or "Visitor") of the concrete subclass */
     public abstract String getPersonType();
 
     /** Validates gender case-insensitively and returns the canonical spelling */
     public static String requireGender(String gender) {
         return Display.requireOption(gender, VALID_GENDERS, "Gender");
+    }
+
+    /** Returns a fresh numeric ID for people created through a default constructor */
+    protected static String nextDefaultPersonId() {
+        nextDefaultId++;
+        return "" + nextDefaultId;
     }
 
     /** Returns the immutable numeric ID (no setter: the ID identifies the person) */
@@ -90,6 +99,11 @@ public abstract class Person {
     /** Returns the canonical gender label */
     public String getGender() {
         return this.gender;
+    }
+
+    /** Updates the gender after validating it against the accepted labels */
+    public void setGender(String gender) {
+        this.gender = requireGender(gender);
     }
 
     /** Returns the contact phone number */
