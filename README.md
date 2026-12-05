@@ -1,25 +1,35 @@
 # Theme Park Attraction and Visitor Management System
 
-A console-based Java application that simulates one day of operations at a
-theme park. It manages staff and visitors, rides and shows, toilet facilities,
-FIFO waiting lines, visit histories, park-wide reports, save/restore to a text
-file, and concurrent operation on a thread pool. Every state change prints a
-log line, so a full run can be followed from the console output.
+A console-based Java application that simulates a day of theme park operations.
+It covers staff and visitor management, rides and live shows, facility
+inspections, FIFO waiting lines, visit history, park-wide reporting, file
+backup and restore, and concurrent operation on a thread pool. Every state
+change prints a tagged log line, so a full run can be followed from the
+console output.
 
 ## Features
 
-- Staff and visitor records with ID, contact and role details, validation,
-  ID-based equality and ordering by age
-- Attraction hierarchy: abstract `Attraction` extended by `Ride` and `Show`,
-  plus `Toilet` and the `Inspectable` inspection contract
-- FIFO waiting line and visit history with membership lookup and two sort
-  orders (age, and name plus ticket type)
-- Park manager with fast ID lookup, registration-order listings, park-wide
-  reports and a thread-safe visitor tally
-- Save and restore to a text file, with corrupted-file handling
-- Concurrent attraction operation on a thread pool
-- Interactive console menus for every part, plus eight scripted
-  demonstrations (`test1`-`test8`)
+- **People management** - `Person` abstract base class extended by `Staff` and
+  `Visitor`, with numeric ID, contact and role validation, ID-based equality,
+  registration-order listing and age-based ordering.
+- **Attractions and facilities** - abstract `Attraction` extended by `Ride`
+  and `Show`; `Toilet` sits outside the hierarchy, and both `Ride` and
+  `Toilet` implement the `Inspectable` inspection contract.
+- **Waiting line and visit history** - FIFO queue backed by `ArrayDeque`,
+  history stored in an `ArrayList`, membership checks, iterator removal and
+  two sort orders (age; name plus ticket type).
+- **Cycle rules** - rides run only when staffed, open and with visitors
+  waiting, while shows run whenever an operator is assigned, even to an empty
+  house.
+- **Park management** - `ThemePark` provides O(1) ID lookup through `HashMap`,
+  registration-order listings, seat-count and distinct-visitor reports, and a
+  thread-safe park-wide tally.
+- **Persistence** - `ParkIO` saves and restores the whole park as a tagged
+  text file and reports line-level problems through `ParkLoadException`.
+- **Concurrency** - `AttractionRunner` and `TimedCrudWorker` run on a thread
+  pool, with a synchronized total of served visitors.
+- **Interactive console** - `ParkConsole` provides keyboard-validated CRUD
+  submenus for every part, alongside the scripted demonstrations.
 
 ## How to compile and run
 
@@ -28,8 +38,8 @@ javac -d bin src/*.java
 java -cp bin AssignmentTwo --all
 ```
 
-`--all` runs the eight scripted demonstrations in order with no keyboard
-input.
+`--all` runs the eight scripted demonstrations (`test1`-`test8`) in order with
+no keyboard input.
 
 ```
 java -cp bin AssignmentTwo
@@ -42,27 +52,26 @@ option 0 exits.
 
 ## Class overview
 
-- `AssignmentTwo` - main method, test submenu and the eight part
-  demonstrations (`test1`-`test8`)
-- `ParkConsole` - interactive submenus for Parts 1-8, keyboard validation
-  and the timed auto-CRUD worker
-- `Person` (abstract) / `Staff` / `Visitor` - the park's people (Part 1)
-- `Attraction` (abstract) / `Ride` / `Show`, plus `Toilet` and the
-  `Inspectable` contract (Part 2)
+- `AssignmentTwo` - entry point, `--all` mode, test submenu and the eight
+  demonstrations
+- `ParkConsole` - interactive CRUD submenus for Parts 1-8 with keyboard
+  validation
+- `TimedCrudWorker` - timed create, update, read and delete task for Part 8
+- `Person` (abstract), `Staff`, `Visitor` - the park's people (Part 1)
+- `Attraction` (abstract), `Ride`, `Show`, `Toilet`, `Inspectable` -
+  attractions and facilities (Part 2)
 - waiting line and visit history live in `Attraction` (Parts 3, 4, 5)
-- `ThemePark` - registration, O(1) lookup by ID, park reports and the
-  thread-safe park-wide tally; people lists come back in registration order
+- `ThemePark` - registration, lookup, reports and the shared tally
   (Parts 6, 8)
-- `ParkIO` / `ParkLoadException` - save, load and corrupted-file handling
+- `ParkIO`, `ParkLoadException` - save, load and corrupted-file handling
   (Part 7)
-- `AttractionRunner` - Runnable task for the thread pool (Part 8)
-- `VisitorComparator` - the second history ordering (Part 4)
-- `RegistrationOrderComparator` - lists staff and visitors in the order they
-  were registered (Part 1)
-- `Display` - shared console formatting, logging and validation helpers
+- `AttractionRunner` - concurrent cycle runner (Part 8)
+- `VisitorComparator`, `RegistrationOrderComparator` - alternative orderings
+- `Display` - console formatting, logging and validation helpers
 
 ## Project structure
 
-- `src/` - all seventeen source files (no package declaration); every class
-  and method carries a Javadoc comment, logic is explained inline
+- `src/` - all eighteen source files (no package declaration); every class and
+  method carries a Javadoc comment, logic is explained inline
 - `README.md` - project overview and build instructions
+- `.gitignore` - ignores build output, class files and runtime backup files
