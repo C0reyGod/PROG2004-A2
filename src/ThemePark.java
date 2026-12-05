@@ -35,6 +35,11 @@ public class ThemePark {
         this.parkName = Display.requireSafeText(parkName, "Park name");
     }
 
+    /** Default constructor: an empty park called "Unnamed Theme Park" */
+    public ThemePark() {
+        this("Unnamed Theme Park");
+    }
+
     /** Private constructor used by restore() once the snapshot has been validated */
     private ThemePark(String parkName, Collection<Staff> staffList, Collection<Visitor> visitors,
                       Collection<Toilet> toiletList, Collection<Attraction> loadedAttractions) {
@@ -247,6 +252,24 @@ public class ThemePark {
                     + found.getAttractionType() + ") for ID '" + cleaned + "'.");
         }
         return found;
+    }
+
+    /** Returns the ride with the given ID, or null when the ID is unknown or belongs to a show */
+    public synchronized Ride findRideById(String attractionId) {
+        Attraction found = this.attractions.get(attractionId);
+        if (found instanceof Ride) {
+            return (Ride) found;
+        }
+        return null;
+    }
+
+    /** Returns the show with the given ID, or null when the ID is unknown or belongs to a ride */
+    public synchronized Show findShowById(String attractionId) {
+        Attraction found = this.attractions.get(attractionId);
+        if (found instanceof Show) {
+            return (Show) found;
+        }
+        return null;
     }
 
     /** Removes an attraction from the park by ID */

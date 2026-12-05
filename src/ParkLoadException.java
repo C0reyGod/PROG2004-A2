@@ -20,9 +20,14 @@ public class ParkLoadException extends Exception {
         this.problems = new ArrayList<>();
     }
 
+    /** Default constructor: generic "load failed" message and an empty problem list */
+    public ParkLoadException() {
+        this("Park data could not be loaded.");
+    }
+
     /** Creates the exception with a message and the underlying cause */
     public ParkLoadException(String message, Throwable cause) {
-        super(message);
+        super(message, cause);
         this.problems = new ArrayList<>();
     }
 

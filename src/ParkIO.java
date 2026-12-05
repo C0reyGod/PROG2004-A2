@@ -77,14 +77,10 @@ public final class ParkIO {
                 writeLine(writer, formatVisitor(v));
             }
             for (Toilet t : park.getToilets()) {
-                writeLine(writer, formatToilet(t));
+                writeLine(writer, t.toCsv());
             }
             for (Attraction a : park.getAttractions()) {
-                if (a instanceof Ride) {
-                    writeLine(writer, formatRide((Ride) a));
-                } else if (a instanceof Show) {
-                    writeLine(writer, formatShow((Show) a));
-                }
+                writeLine(writer, a.toCsv());
             }
         }
         Display.log("SUCCESS", "Saved park '" + park.getParkName() + "' to " + file.getPath() + " ("
@@ -110,44 +106,6 @@ public final class ParkIO {
         return "VISITOR," + v.getId() + "," + v.getName() + "," + v.getAge() + "," + v.getGender()
                 + "," + v.getPhone() + "," + v.getTicketType() + "," + v.getHeightCm() + ","
                 + v.getEntryGate() + "," + v.getEmergencyContact();
-    }
-
-    /** Serialises a toilet as comma-separated fields */
-    private static String formatToilet(Toilet t) {
-        return "TOILET," + t.getFacilityId() + "," + t.getLocation() + "," + t.getStallCount() + ","
-                + t.isWheelchairAccessible() + "," + t.isClosedForInspection() + ","
-                + t.getLastInspectionOutcome();
-    }
-
-    /** Serialises a ride as comma-separated fields */
-    private static String formatRide(Ride r) {
-        return "RIDE," + r.getAttractionId() + "," + r.getName() + "," + r.getZone() + ","
-                + r.getMaxCapacity() + "," + r.getDurationMinutes() + "," + r.getRideCategory() + ","
-                + r.getMinHeightCm() + "," + r.isClosedForInspection() + ","
-                + r.getLastInspectionOutcome() + "," + formatCommon(r);
-    }
-
-    /** Serialises a show as comma-separated fields */
-    private static String formatShow(Show s) {
-        return "SHOW," + s.getAttractionId() + "," + s.getName() + "," + s.getZone() + ","
-                + s.getMaxCapacity() + "," + s.getDurationMinutes() + "," + s.getStageName() + ","
-                + s.getShowCategory() + "," + s.getPerformerCount() + "," + formatCommon(s);
-    }
-
-    /** The four trailing fields shared by every attraction */
-    private static String formatCommon(Attraction a) {
-        String operatorId = (a.getOperator() == null) ? "" : a.getOperator().getId();
-        return operatorId + "," + a.getNumOfCycles() + "," + joinIds(a.getWaitingLineSnapshot())
-                + "," + joinIds(a.getVisitHistorySnapshot());
-    }
-
-    /** Joins visitor IDs with ';' for the waiting-line and history columns */
-    private static String joinIds(List<Visitor> visitors) {
-        String ids = "";
-        for (Visitor v : visitors) {
-            ids = ids + (ids.isEmpty() ? "" : ";") + v.getId();
-        }
-        return ids;
     }
 
     // ---- Load ----
