@@ -508,29 +508,35 @@ public final class ParkConsole {
 
     // ---- Keyboard entry helpers ----
 
-    /** Reads a new staff member's details from the keyboard */
+    /** Reads all nine fields of a new staff member from the keyboard */
     private static Staff readNewStaff() {
         String id = readId("  Staff ID (digits only): ");
         String name = readText("  Name: ");
         int age = readInt("  Age (" + Staff.MIN_STAFF_AGE + "-" + Staff.MAX_STAFF_AGE + "): ",
                 Staff.MIN_STAFF_AGE, Staff.MAX_STAFF_AGE);
+        String gender = readGender("  Gender (Male / Female / Other): ");
+        String phone = readPhone("  Phone (8-15 digits): ");
         String role = readText("  Role: ");
+        String department = readText("  Department: ");
+        String shift = readText("  Shift: ");
         boolean certified = readInt("  Inspection certified? (1=Yes, 0=No): ", 0, 1) == 1;
-        return new Staff(id, name, age, Person.DEFAULT_GENDER, Person.DEFAULT_PHONE,
-                role, Staff.DEFAULT_DEPARTMENT, Staff.DEFAULT_SHIFT, certified);
+        return new Staff(id, name, age, gender, phone, role, department, shift, certified);
     }
 
-    /** Reads a new visitor's details from the keyboard */
+    /** Reads all nine fields of a new visitor from the keyboard */
     private static Visitor readNewVisitor() {
         String id = readId("  Visitor ID (digits only): ");
         String name = readText("  Name: ");
         int age = readInt("  Age (" + Person.MIN_AGE + "-" + Person.MAX_AGE + "): ",
                 Person.MIN_AGE, Person.MAX_AGE);
+        String gender = readGender("  Gender (Male / Female / Other): ");
+        String phone = readPhone("  Phone (8-15 digits): ");
         String ticket = readTicketType("  Ticket Type (Standard / VIP / Child / Senior): ");
         int height = readInt("  Height cm (" + Visitor.MIN_HEIGHT_CM + "-" + Visitor.MAX_HEIGHT_CM + "): ",
                 Visitor.MIN_HEIGHT_CM, Visitor.MAX_HEIGHT_CM);
-        return new Visitor(id, name, age, Person.DEFAULT_GENDER, Person.DEFAULT_PHONE,
-                ticket, height, Visitor.DEFAULT_ENTRY_GATE, Person.DEFAULT_PHONE);
+        String gate = readText("  Entry Gate: ");
+        String contact = readText("  Emergency Contact: ");
+        return new Visitor(id, name, age, gender, phone, ticket, height, gate, contact);
     }
 
     /** Returns the registered visitor with the typed ID, or registers a new one */
