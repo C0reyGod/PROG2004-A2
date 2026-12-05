@@ -127,9 +127,12 @@ public final class ParkConsole {
             s.setName(readText("  New Name: "));
             s.setAge(readInt("  New Age (" + Staff.MIN_STAFF_AGE + "-" + Staff.MAX_STAFF_AGE + "): ",
                     Staff.MIN_STAFF_AGE, Staff.MAX_STAFF_AGE));
+            s.setGender(readGender("  New Gender (Male / Female / Other): "));
             s.setRole(readText("  New Role: "));
             s.setDepartment(readText("  New Department: "));
             s.setShift(readText("  New Shift: "));
+            s.setInspectionCertified(readInt("  New Inspection Certificate (1=Certified, 0=Not certified): ",
+                    0, 1) == 1);
             s.setPhone(readPhone("  New Phone (8-15 digits): "));
             Display.log("SUCCESS", "Updated staff " + s.getLabel() + ".");
         } else {
@@ -141,6 +144,7 @@ public final class ParkConsole {
             v.setName(readText("  New Name: "));
             v.setAge(readInt("  New Age (" + Person.MIN_AGE + "-" + Person.MAX_AGE + "): ",
                     Person.MIN_AGE, Person.MAX_AGE));
+            v.setGender(readGender("  New Gender (Male / Female / Other): "));
             v.setTicketType(readTicketType("  New Ticket Type (Standard / VIP / Child / Senior): "));
             v.setHeightCm(readInt("  New Height cm (" + Visitor.MIN_HEIGHT_CM + "-"
                     + Visitor.MAX_HEIGHT_CM + "): ", Visitor.MIN_HEIGHT_CM, Visitor.MAX_HEIGHT_CM));
@@ -230,6 +234,7 @@ public final class ParkConsole {
             t.setLocation(readText("  New Location: "));
             t.setStallCount(readInt("  New Stall Count (" + Toilet.MIN_STALLS + "-"
                     + Toilet.MAX_STALLS + "): ", Toilet.MIN_STALLS, Toilet.MAX_STALLS));
+            t.setWheelchairAccessible(readInt("  New Wheelchair Accessible (1=Yes, 0=No): ", 0, 1) == 1);
             Display.log("SUCCESS", "Updated " + t.getInspectableLabel() + ".");
             return;
         }
@@ -243,6 +248,22 @@ public final class ParkConsole {
             a.setZone(readText("  New Zone: "));
             a.setMaxCapacity(readInt("  New Capacity (" + Attraction.MIN_CAPACITY + "-"
                     + Attraction.MAX_CAPACITY + "): ", Attraction.MIN_CAPACITY, Attraction.MAX_CAPACITY));
+            a.setDurationMinutes(readInt("  New Duration in minutes (" + Attraction.MIN_DURATION_MINUTES + "-"
+                    + Attraction.MAX_DURATION_MINUTES + "): ",
+                    Attraction.MIN_DURATION_MINUTES, Attraction.MAX_DURATION_MINUTES));
+            // Subclass-specific settings need the concrete type, fetched through the typed lookups
+            Ride ride = park.findRideById(a.getAttractionId());
+            Show show = park.findShowById(a.getAttractionId());
+            if (ride != null) {
+                ride.setRideCategory(readText("  New Ride Category: "));
+                ride.setMinHeightCm(readInt("  New Min Height cm (" + Ride.MIN_RIDE_HEIGHT_CM + "-"
+                        + Ride.MAX_RIDE_HEIGHT_CM + "): ", Ride.MIN_RIDE_HEIGHT_CM, Ride.MAX_RIDE_HEIGHT_CM));
+            } else if (show != null) {
+                show.setStageName(readText("  New Stage Name: "));
+                show.setShowCategory(readText("  New Show Category: "));
+                show.setPerformerCount(readInt("  New Performer Count (" + Show.MIN_PERFORMERS + "-"
+                        + Show.MAX_PERFORMERS + "): ", Show.MIN_PERFORMERS, Show.MAX_PERFORMERS));
+            }
             Display.log("SUCCESS", "Updated attraction " + a.getAttractionId() + ".");
         } else if (action == 2) {
             Staff s = park.findStaffById(readId("  Staff ID to assign: "));
@@ -269,11 +290,11 @@ public final class ParkConsole {
             if (a == null) {
                 return;
             }
-            if (!(a instanceof Inspectable)) {
-                Display.log("WARNING", "Shows do not implement Inspectable.");
+            target = a.asInspectable();     // polymorphic: Ride returns itself, Show returns null
+            if (target == null) {
+                Display.log("WARNING", a.getAttractionType() + "s do not implement Inspectable.");
                 return;
             }
-            target = (Inspectable) a;
         } else {
             target = park.findToiletById(readText("  Toilet ID: "));
         }
@@ -474,65 +495,6 @@ public final class ParkConsole {
         }
     }
 
-    /** Background task that creates, updates, reads back and deletes a timed guest each round */
-    private static final class TimedCrudWorker implements Runnable {
-
-        private static int nextTimedId = 9001;
-
-        private final ThemePark park;
-        private final int rounds;
-        private final int intervalMillis;
-
-        /** Creates a worker bound to the park for a fixed number of timed rounds */
-        private TimedCrudWorker(ThemePark park, int rounds, int intervalMillis) {
-            this.park = park;
-            this.rounds = rounds;
-            this.intervalMillis = intervalMillis;
-        }
-
-        /** Each round performs create, update, read and delete on a timed guest */
-        @Override
-        public void run() {
-            Display.log("TIMED", "Started auto-CRUD worker (" + this.rounds
-                    + " rounds, every " + this.intervalMillis + " ms).");
-            for (int r = 1; r <= this.rounds; r++) {
-                String tempId = "" + nextTimedId;
-                nextTimedId++;
-                // 1. Create a timed guest and 2. add them to the first attraction's line
-                Visitor guest = new Visitor(tempId, "TimedGuest" + r, 20 + r, "Standard");
-                this.park.registerVisitor(guest);
-                Attraction first = this.park.getAttractions().isEmpty()
-                        ? null : this.park.getAttractions().get(0);
-                if (first != null) {
-                    first.addVisitorToQueue(guest);
-                }
-                // 3. Update the ticket type and 4. read the updated record back
-                guest.setTicketType("VIP");
-                Visitor readBack = this.park.findVisitorById(tempId);
-                Display.log("TIMED", "Round " + r + " updated & read -> " + (readBack == null
-                        ? "null" : readBack.getLabel() + " [" + readBack.getTicketType() + "]"));
-                // 5. Run a cycle on odd rounds, or delete the timed guest on even rounds
-                if (r % 2 == 1 && first != null) {
-                    int before = first.getHistorySize();
-                    first.runOneCycle();
-                    this.park.addServedToTally(first.getHistorySize() - before);
-                } else {
-                    this.park.removeVisitor(tempId);
-                }
-                if (r < this.rounds) {
-                    try {
-                        Thread.sleep(this.intervalMillis);
-                    } catch (InterruptedException e) {
-                        Display.log("WARNING", "Timed auto-CRUD interrupted; stopping early.");
-                        return;
-                    }
-                }
-            }
-            Display.log("TIMED", "Auto-CRUD worker finished. Distinct served: "
-                    + this.park.getDistinctVisitors().size() + ", Tally: " + this.park.getTotalVisitorsServed());
-        }
-    }
-
     // ---- Keyboard entry helpers ----
 
     /** Reads a new staff member's details from the keyboard */
@@ -636,6 +598,17 @@ public final class ParkConsole {
         while (true) {
             try {
                 return Display.requirePhone(readText(prompt), "Phone");
+            } catch (IllegalArgumentException e) {
+                Display.log("WARNING", e.getMessage());
+            }
+        }
+    }
+
+    /** Re-prompts until the text is one of the accepted gender labels */
+    private static String readGender(String prompt) {
+        while (true) {
+            try {
+                return Person.requireGender(readText(prompt));
             } catch (IllegalArgumentException e) {
                 Display.log("WARNING", e.getMessage());
             }

@@ -22,7 +22,11 @@ public final class Display {
 
     /** Formats one labelled field as an aligned "label : value" row */
     public static String field(String label, Object value) {
-        return String.format("  %-22s: %s%n", label, value);
+        String padded = "  " + label;
+        while (padded.length() < 24) {
+            padded = padded + " ";
+        }
+        return padded + ": " + value + "\n";
     }
 
     /** Prints a tagged log line such as "[SUCCESS] message" */

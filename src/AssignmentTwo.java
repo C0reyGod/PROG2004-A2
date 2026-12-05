@@ -22,6 +22,7 @@ public class AssignmentTwo {
 
     private static final String BACKUP_FILE = "park_backup.txt";
     private static final String CORRUPT_FILE = "park_corrupt.txt";
+    private static final String HEADERLESS_FILE = "park_no_header.txt";
 
     private static final String[] MAIN_MENU = {
         "  1. Part 1 - People Management (Staff & Visitor CRUD + Age/Name Sort)",
@@ -164,6 +165,12 @@ public class AssignmentTwo {
             System.out.println(Display.LINE);
         }
 
+        // Default constructors: show the fallback values each class supplies on its own
+        System.out.print(new Staff());
+        System.out.println(Display.LINE);
+        System.out.print(new Visitor());
+        System.out.println(Display.LINE);
+
         try {
             new Visitor("AB12", "Invalid ID", 20);
         } catch (IllegalArgumentException e) {
@@ -225,6 +232,12 @@ public class AssignmentTwo {
         System.out.print(stuntShow);
         System.out.println(Display.LINE);
         System.out.print(toilet);
+        System.out.println(Display.LINE);
+
+        // Default constructors for the other facilities, shown as one CSV line each
+        Display.log("INFO", "Default Ride: " + new Ride().toCsv());
+        Display.log("INFO", "Default Show: " + new Show().toCsv());
+        Display.log("INFO", "Default Toilet: " + new Toilet().toCsv());
     }
 
     // ---- Part 3: the waiting line ----
@@ -333,6 +346,9 @@ public class AssignmentTwo {
         park.findAttractionById("ATT-999");
         park.reportAttractionSeatCounts();
         park.reportDistinctVisitorCount();
+
+        // Default constructor: an empty park with a generic name, created without arguments
+        Display.log("INFO", "Default park: \"" + new ThemePark().getParkName() + "\"");
     }
 
     // ---- Part 7: backing up and restoring the park ----
@@ -401,6 +417,28 @@ public class AssignmentTwo {
             ParkIO.load(new File(CORRUPT_FILE)).reportAttractionSeatCounts();
         } catch (ParkLoadException e) {
             Display.log("ERROR", "Unexpected load failure: " + e.getMessage());
+        }
+
+        // A file without a PARK header fails as a whole: show the line problems carried by the exception
+        String[] headerlessLines = {
+            "VISITOR,2051,Paul Adams,34,Not specified,0400000000,VIP,165,Main Gate,0400000000",
+            "VISITOR,20AB,Bad ID,34,Male,0411111111,Standard,170,Main Gate,0411111111"
+        };
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(HEADERLESS_FILE))) {
+            for (String line : headerlessLines) {
+                writer.write(line);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            Display.log("ERROR", "Could not write headerless test file: " + e.getMessage());
+        }
+        try {
+            ParkIO.load(new File(HEADERLESS_FILE));
+        } catch (ParkLoadException e) {
+            Display.log("SUCCESS", "Caught ParkLoadException -> " + e.getMessage());
+            for (String problem : e.getProblems()) {
+                Display.log("PROBLEM", problem);
+            }
         }
     }
 
