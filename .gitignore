@@ -3,4 +3,5 @@ bin/
 .DS_Store
 park_backup.txt
 park_corrupt.txt
+park_no_header.txt
 sample_output.txt
