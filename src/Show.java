@@ -84,7 +84,7 @@ public class Show extends Attraction {
                 performerCount, MIN_PERFORMERS, MAX_PERFORMERS, "Performer count");
     }
 
-/**
+    /**
      * Runs one performance whenever an operator is assigned, even if the line
      * is empty: an "empty house" performance still counts as a cycle.
      */

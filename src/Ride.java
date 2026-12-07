@@ -147,7 +147,7 @@ public class Ride extends Attraction implements Inspectable {
 
     // ---- Part 5: operating a ride cycle ----
 
-/**
+    /**
      * Runs one ride cycle only when an operator is assigned, the ride is open
      * and at least one visitor is waiting; otherwise reports why it refused.
      */

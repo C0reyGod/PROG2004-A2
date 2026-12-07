@@ -101,7 +101,7 @@ public class Visitor extends Person implements Comparable<Visitor> {
         this.emergencyContact = Display.requireSafeText(emergencyContact, "Emergency contact");
     }
 
-/**
+    /**
      * Natural ordering by age ascending; the numeric ID breaks ties so
      * visitors of the same age always sort in a deterministic order.
      */
