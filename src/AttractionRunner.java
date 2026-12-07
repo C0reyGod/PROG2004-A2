@@ -3,6 +3,7 @@
  * Runnable task that runs one attraction's cycles concurrently and adds the
  * visitors it serves to the shared ThemePark tally.
  */
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -19,9 +20,8 @@ public class AttractionRunner implements Runnable {
 
     /** Creates a worker task; delayMillis is the pause between cycles (0 or more) */
     public AttractionRunner(Attraction attraction, ThemePark park, int cyclesToRun, long delayMillis) {
-        if (attraction == null || park == null) {
-            throw new IllegalArgumentException("Attraction and park must not be null.");
-        }
+        Objects.requireNonNull(attraction, "Attraction must not be null.");
+        Objects.requireNonNull(park, "Park must not be null.");
         if (delayMillis < 0) {
             throw new IllegalArgumentException("Delay cannot be negative: " + delayMillis);
         }

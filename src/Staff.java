@@ -3,6 +3,7 @@
  * Models theme park staff who operate attractions and perform safety
  * inspections through the Inspectable contract.
  */
+import java.util.Objects;
 
 /**
  * Represents a theme park staff member with role, department, shift and
@@ -95,14 +96,12 @@ public class Staff extends Person {
         this.inspectionCertified = inspectionCertified;
     }
 
-/**
+    /**
      * Opens a safety inspection on any Inspectable item, closing it from
      * service while the inspection is under way.
      */
     public boolean startInspection(Inspectable target) {
-        if (target == null) {
-            throw new IllegalArgumentException("Inspectable target must not be null.");
-        }
+        Objects.requireNonNull(target, "Inspectable target must not be null.");
         if (!this.inspectionCertified) {
             Display.log("WARNING", getLabel() + " is not certified to inspect "
                     + target.getInspectableLabel() + ".");
@@ -114,9 +113,7 @@ public class Staff extends Person {
 
     /** Finishes an ongoing inspection, recording the outcome and reopening the target if passed */
     public boolean finishInspection(Inspectable target, String outcome, boolean passed) {
-        if (target == null) {
-            throw new IllegalArgumentException("Inspectable target must not be null.");
-        }
+        Objects.requireNonNull(target, "Inspectable target must not be null.");
         if (!this.inspectionCertified) {
             Display.log("WARNING", getLabel() + " is not certified to finalise the inspection on "
                     + target.getInspectableLabel() + ".");

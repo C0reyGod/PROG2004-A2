@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -72,9 +73,10 @@ public class ThemePark {
     public static ThemePark restore(String parkName, Collection<Staff> staffList,
                                     Collection<Visitor> visitors, Collection<Toilet> toiletList,
                                     Collection<Attraction> loadedAttractions) {
-        if (staffList == null || visitors == null || toiletList == null || loadedAttractions == null) {
-            throw new IllegalArgumentException("Restore collections must not be null.");
-        }
+        Objects.requireNonNull(staffList, "Staff list must not be null.");
+        Objects.requireNonNull(visitors, "Visitor list must not be null.");
+        Objects.requireNonNull(toiletList, "Toilet list must not be null.");
+        Objects.requireNonNull(loadedAttractions, "Attraction list must not be null.");
         return new ThemePark(Display.requireSafeText(parkName, "Park name"),
                 staffList, visitors, toiletList, loadedAttractions);
     }
@@ -88,9 +90,7 @@ public class ThemePark {
 
     /** Registers a staff member unless the numeric ID is already taken */
     public synchronized boolean registerStaff(Staff staff) {
-        if (staff == null) {
-            throw new IllegalArgumentException("Staff must not be null.");
-        }
+        Objects.requireNonNull(staff, "Staff must not be null.");
         if (this.staffDirectory.containsKey(staff.getId())) {
             Display.log("WARNING", "Staff ID " + staff.getId() + " already exists.");
             return false;
@@ -133,9 +133,7 @@ public class ThemePark {
 
     /** Registers a visitor unless the numeric ID is already registered */
     public synchronized boolean registerVisitor(Visitor visitor) {
-        if (visitor == null) {
-            throw new IllegalArgumentException("Visitor must not be null.");
-        }
+        Objects.requireNonNull(visitor, "Visitor must not be null.");
         if (this.visitorDirectory.containsKey(visitor.getId())) {
             Display.log("WARNING", "Visitor ID " + visitor.getId() + " already exists.");
             return false;
@@ -189,9 +187,7 @@ public class ThemePark {
 
     /** Registers a toilet facility unless its ID is already taken */
     public synchronized boolean registerToilet(Toilet toilet) {
-        if (toilet == null) {
-            throw new IllegalArgumentException("Toilet must not be null.");
-        }
+        Objects.requireNonNull(toilet, "Toilet must not be null.");
         if (this.toilets.containsKey(toilet.getFacilityId())) {
             Display.log("WARNING", "Toilet ID '" + toilet.getFacilityId() + "' already exists.");
             return false;
@@ -227,9 +223,7 @@ public class ThemePark {
 
     /** Registers an attraction unless its ID is already registered */
     public synchronized boolean registerAttraction(Attraction attraction) {
-        if (attraction == null) {
-            throw new IllegalArgumentException("Attraction must not be null.");
-        }
+        Objects.requireNonNull(attraction, "Attraction must not be null.");
         String id = attraction.getAttractionId();
         if (this.attractions.containsKey(id)) {
             Display.log("WARNING", "Attraction ID '" + id + "' is already registered.");

@@ -156,9 +156,7 @@ public abstract class Attraction {
 
     /** Assigns a staff member to operate this attraction */
     public synchronized void assignOperator(Staff staff) {
-        if (staff == null) {
-            throw new IllegalArgumentException("Operator must not be null.");
-        }
+        Objects.requireNonNull(staff, "Operator must not be null.");
         this.operator = staff;
         Display.log("SUCCESS", "Assigned operator " + staff.getLabel() + " to " + this.name + ".");
     }
@@ -175,9 +173,7 @@ public abstract class Attraction {
 
     /** Adds a visitor to the back of the line unless they are already waiting */
     public synchronized boolean addVisitorToQueue(Visitor visitor) {
-        if (visitor == null) {
-            throw new IllegalArgumentException("Visitor must not be null.");
-        }
+        Objects.requireNonNull(visitor, "Visitor must not be null.");
         if (this.waitingLine.contains(visitor)) {
             Display.log("WARNING", visitor.getLabel() + " is already waiting for " + this.name + ".");
             return false;
@@ -219,9 +215,7 @@ public abstract class Attraction {
 
     /** Records a served visitor in the visit history */
     public synchronized void addVisitorToHistory(Visitor visitor) {
-        if (visitor == null) {
-            throw new IllegalArgumentException("Visitor must not be null.");
-        }
+        Objects.requireNonNull(visitor, "Visitor must not be null.");
         this.visitHistory.add(visitor);
         Display.log("SUCCESS", "Recorded " + visitor.getLabel() + " in the history of " + this.name
                 + ". Total served: " + this.visitHistory.size());
@@ -229,9 +223,7 @@ public abstract class Attraction {
 
     /** Checks whether a visitor (equal by ID) appears in the history */
     public synchronized boolean checkVisitorFromHistory(Visitor visitor) {
-        if (visitor == null) {
-            throw new IllegalArgumentException("Visitor must not be null.");
-        }
+        Objects.requireNonNull(visitor, "Visitor must not be null.");
         boolean found = this.visitHistory.contains(visitor);
         Display.log("INFO", "History check for " + visitor.getLabel() + " on " + this.name
                 + ": " + (found ? "FOUND" : "NOT FOUND"));
