@@ -1,4 +1,4 @@
- /*
+/*
  * File: ParkIO.java
  * Persistence layer that saves and restores a ThemePark as one tagged text
  * file, keeping all java.io code out of the model classes.
@@ -10,6 +10,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -34,12 +35,15 @@ public final class ParkIO {
     private final Map<String, Staff> staffById = new HashMap<>();
     private final Map<String, Visitor> visitorsById = new HashMap<>();
     private final Map<String, Toilet> toiletsById = new HashMap<>();
+    // The same people in file order, so a restored park keeps the registration order
+    private final List<Staff> staffInOrder = new ArrayList<>();
+    private final List<Visitor> visitorsInOrder = new ArrayList<>();
     private final Set<String> attractionIds = new HashSet<>();
     private final List<String> problems = new ArrayList<>();
     private String parkName;
     private int lineNumber;
 
-    /** Utility class: never instantiated */
+    /** Private constructor: only load() creates one instance per read */
     private ParkIO() {
     }
 
@@ -70,10 +74,15 @@ public final class ParkIO {
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
             writeLine(writer, "PARK," + park.getParkName());
-            for (Staff s : staff.values()) {
+            // People are written in registration order, so a reload keeps that order
+            List<Staff> staffInOrder = new ArrayList<>(staff.values());
+            Collections.sort(staffInOrder, new RegistrationOrderComparator());
+            for (Staff s : staffInOrder) {
                 writeLine(writer, formatStaff(s));
             }
-            for (Visitor v : visitors.values()) {
+            List<Visitor> visitorsInOrder = new ArrayList<>(visitors.values());
+            Collections.sort(visitorsInOrder, new RegistrationOrderComparator());
+            for (Visitor v : visitorsInOrder) {
                 writeLine(writer, formatVisitor(v));
             }
             for (Toilet t : park.getToilets()) {
@@ -110,7 +119,7 @@ public final class ParkIO {
 
     // ---- Load ----
 
-/**
+    /**
      * Restores a park from a file. A missing or unreadable file throws a checked
      * ParkLoadException; a malformed line is reported and skipped, so one bad
      * line never costs the rest of the park's data.
@@ -147,8 +156,8 @@ public final class ParkIO {
             throw new ParkLoadException("Backup file has no valid PARK header: " + file.getPath(), this.problems);
         }
         try {
-            ThemePark park = ThemePark.restore(this.parkName, this.staffById.values(),
-                    this.visitorsById.values(), this.toiletsById.values(), attractions);
+            ThemePark park = ThemePark.restore(this.parkName, this.staffInOrder,
+                    this.visitorsInOrder, this.toiletsById.values(), attractions);
             Display.log("SUCCESS", "Restored park '" + this.parkName + "' from " + file.getPath() + " ("
                     + attractions.size() + " attractions, " + this.problems.size() + " warnings).");
             return park;
@@ -167,10 +176,12 @@ public final class ParkIO {
             Staff s = parseStaff(p);
             requireUniqueId(this.staffById.containsKey(s.getId()), "staff", s.getId());
             this.staffById.put(s.getId(), s);
+            this.staffInOrder.add(s);
         } else if (p[0].equals("VISITOR")) {
             Visitor v = parseVisitor(p);
             requireUniqueId(this.visitorsById.containsKey(v.getId()), "visitor", v.getId());
             this.visitorsById.put(v.getId(), v);
+            this.visitorsInOrder.add(v);
         } else if (p[0].equals("TOILET")) {
             Toilet t = parseToilet(p);
             requireUniqueId(this.toiletsById.containsKey(t.getFacilityId()), "toilet", t.getFacilityId());
