@@ -1,8 +1,8 @@
 /*
  * File: ParkConsole.java
  * Interactive console driver: keyboard-validated CRUD submenus for Parts 1-8
- * plus the timed auto-CRUD worker. Keeps AssignmentTwo focused on the
- * scripted demonstration of the eight parts.
+ * plus the menu action that starts the timed auto-CRUD worker. Keeps
+ * AssignmentTwo focused on the scripted demonstration of the eight parts.
  */
 import java.io.File;
 import java.io.IOException;
@@ -12,8 +12,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Teacher-approved interactive layer of the system. Every submenu changes the
- * live ThemePark through the model's public API, so the same validation and
+ * Interactive console layer of the system. Every submenu changes the live
+ * ThemePark through the model's public API, so the same validation and
  * logging rules apply as in the scripted demonstration.
  */
 public final class ParkConsole {
