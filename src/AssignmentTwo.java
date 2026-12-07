@@ -11,6 +11,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,14 +41,21 @@ public class AssignmentTwo {
     /** Program entry point: --all runs the eight test parts in order, no argument opens the interactive menu */
     public static void main(String[] args) {
         if (args.length > 0 && args[0].equals("--all")) {
-            // Part 1 to Part 8 demonstrated in order, straight from main
+            // Part 1 - Modelling the park's people
             test1();
+            // Part 2 - Attractions, facilities and the Inspectable contract
             test2();
+            // Part 3 - The waiting line (FIFO queue)
             test3();
+            // Part 4 - The visit history
             test4();
+            // Part 5 - Operating an attraction
             test5();
+            // Part 6 - Managing the park
             test6();
+            // Part 7 - Backing up and restoring the park
             test7();
+            // Part 8 - Running the park concurrently
             test8();
             return;
         }
@@ -488,13 +496,26 @@ public class AssignmentTwo {
             Display.log("ERROR", before.getName() + " was not restored.");
             return;
         }
-        boolean same = before.getWaitingLineSnapshot().equals(after.getWaitingLineSnapshot())
-                && before.getVisitHistorySnapshot().equals(after.getVisitHistorySnapshot())
+        boolean same = sameVisitors(before.getWaitingLineSnapshot(), after.getWaitingLineSnapshot())
+                && sameVisitors(before.getVisitHistorySnapshot(), after.getVisitHistorySnapshot())
                 && before.getOperatorLabel().equals(after.getOperatorLabel())
                 && before.getNumOfCycles() == after.getNumOfCycles();
         Display.log(same ? "SUCCESS" : "ERROR", before.getName() + " [operator " + after.getOperatorLabel()
                 + ", " + after.getQueueSize() + " waiting, " + after.getHistorySize() + " served, "
                 + after.getNumOfCycles() + " cycle(s)] " + (same ? "matches" : "DIFFERS from") + " the original.");
+    }
+
+    /** Compares two visitor lists position by position, including every recorded detail */
+    private static boolean sameVisitors(List<Visitor> before, List<Visitor> after) {
+        if (before.size() != after.size()) {
+            return false;
+        }
+        for (int i = 0; i < before.size(); i++) {
+            if (!before.get(i).toString().equals(after.get(i).toString())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Pre-populates realistic data so every interactive Part works straight after start-up */
