@@ -25,7 +25,8 @@ console output.
   registration-order listings, seat-count and distinct-visitor reports, and a
   thread-safe park-wide tally.
 - **Persistence** - `ParkIO` saves and restores the whole park as a tagged
-  text file and reports line-level problems through `ParkLoadException`.
+  text file, keeps people in registration order, and reports line-level
+  problems through `ParkLoadException`.
 - **Concurrency** - `AttractionRunner` and `TimedCrudWorker` run on a thread
   pool, with a synchronized total of served visitors.
 - **Interactive console** - `ParkConsole` provides keyboard-validated CRUD
@@ -75,4 +76,3 @@ option 0 exits.
 - `src/` - all eighteen source files (no package declaration); every class and
   method carries a Javadoc comment, logic is explained inline
 - `README.md` - project overview and build instructions
-- `.gitignore` - ignores build output, class files and runtime backup files
